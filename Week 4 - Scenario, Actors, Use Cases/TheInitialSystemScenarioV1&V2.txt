@@ -1,0 +1,66 @@
+First version of the System scenario in Arabic 
+
+الحين أبغى أدخل من باب الجامعة وأسوي لوجين للتطبيق بسرعة بدون ما ياخذ مني وقت في أول 5 دقائق من دخول الجامعة، بعدها يطلع لي المواقف الفاضية ويطلع لي رسم ثلاث D للمواقف كاملة، ويطلع لي المواقف السيارات بتخرج منها بالأوقات، وإذا كنت أمشي بالسيارة بقرب موقف طلعت منها السيارة قريب لمحاضرة حقتي ينبهني التطبيق، وفي حال إني أبغى أمدد الموقف أمدد من التطبيق بدون ما أروح إلى السيارة وأغير الموقف، وفي حال خروجي من الموقف المفروض ما يحتاج أدخل التطبيق وأسوي إني خرجت من الموقف، يكون أوتوماتيك. أبغا أخش البرنامج واحدد المبنى اللي أنا أدرس فيه ويحدد أقرب موقف علطول، وإذا خرجت يعرف علطول بدون ما أسوي خروج، وأيضًا في بعض الأحيان أبغا أحجز موقف في مبنى ثاني في وقت معين، أو إذا فيه موقف محجوز أحجزه في الوقت اللي راح يخلص منه الشخص اللي حاجزه.
+
+Second version 
+
+
+السيناريو v2  بالعربي و الانقليزي
+
+السيناريو النهائي (v2) — مع التعديلات مدمجة
+
+الافتراض التقني الأساسي: النظام يعرف حالة كل موقف (فاضي/مشغول/راح يفضى) عبر آلية كشف إشغال — لسا تحتاج تُحسم مع الدكتور (حساسات، كاميرات، أو GPS).
+
+١. الدخول
+الطالب يدخل بوابة الجامعة → تسجيل دخول سريع (SSO بالرقم الجامعي أو بصمة) في أقل من دقيقة.
+
+٢. الشاشة الرئيسية
+
+خريطة 2D تفاعلية ملوّنة: أخضر = فاضي، أحمر = مشغول، أصفر = راح يفضى قريبًا مع عداد تقريبي للوقت
+الطالب يحدد مبنى محاضرته (أو يُسحب تلقائيًا من جدوله) → التطبيق يبرز أقرب المواقف الفاضية
+
+٣. أثناء التنقل داخل الحرم
+لو الطالب ماشي بسيارته وفيه موقف "راح يفضى" قريب منه وقريب من مبنى محاضرته، يوصله تنبيه فوري.
+
+٤. التحكم بالحجز
+
+تمديد وقت الموقف من داخل التطبيق مباشرة، بدون الرجوع للسيارة
+الخروج يُكتشف تلقائيًا بالكامل — بدون تأكيد يدوي
+
+٥. ربط المبنى الدراسي
+الطالب يحدد مبناه → النظام يقترح أقرب موقف تلقائيًا، ويكتشف خروجه تلقائيًا بنفس آلية الكشف.
+
+٦. الحجز المسبق
+
+حجز موقف بمبنى ثاني لوقت مستقبلي محدد
+حجز "بالدور" على موقف مشغول حاليًا، مع فترة سماح (مثلاً ١٠ دقائق): لو صاحب الموقف الأصلي ما طلع خلالها، الحجز يُلغى تلقائيًا ويرجع الموقف متاح للجميع.
+
+
+Final Scenario (v2) — with changes merged in
+
+Core technical assumption: the system knows each spot's state (free / occupied / about to free up) via some occupancy-detection method — still to be confirmed with the professor (sensors, cameras, or GPS tracking).
+
+1. Entry
+Student enters the campus gate → fast login (student-ID SSO or biometric) in under a minute.
+
+2. Home screen
+
+Interactive 2D map, color-coded: green = free, red = occupied, yellow = about to free up, with a rough countdown
+Student selects their lecture building (or it's auto-pulled from their schedule) → app highlights the nearest free spots
+
+3. While moving on campus
+If the student is driving and a spot that's "about to free up" is nearby and close to their lecture building, they get an instant push alert.
+
+4. Reservation controls
+
+Extend parking time directly from the app, without returning to the car
+Exit is detected fully automatically — no manual check-out
+
+5. Linking to the study building
+Student selects their building → system auto-suggests the nearest spot, and detects their exit automatically via the same detection mechanism.
+
+6. Pre-booking
+
+Reserve a spot in a different building for a specific future time
+Queue a reservation on a currently occupied spot, with a grace period (e.g. 10 minutes): if the current owner doesn't leave within it, the reservation auto-cancels and the spot returns to the general pool.
+

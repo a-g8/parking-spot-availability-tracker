@@ -1,0 +1,17 @@
+4.4 Non-Functional Requirements
+
+After reviewing the use cases, the following non-functional requirements were identified for the system:
+
+- NFR-1 Response Time: The system shall display the parking map and confirm a reservation within 2 seconds, since students access the application while travelling to campus.
+
+- NFR-2 Real-Time Updates: Spot status changes shall appear to all users within 5 seconds, since outdated availability sends students to occupied spots.
+
+- NFR-3 Reliability: The system shall prevent the same spot from being reserved by two students simultaneously and shall apply the 15-minute grace period accurately, in order to avoid unfair penalties.
+
+- NFR-4 Availability: The system shall be available 99% of university working hours, since students and security officers depend on it daily.
+
+- NFR-5 Usability: A student shall be able to log in and find a free spot within 1 minute using the colour-coded map, since students use the app while arriving on campus.
+
+- NFR-6 Reusability: The system shall use Google Maps for navigation rather than implementing its own navigation service, to reduce development time and use a service students already trust.
+
+- NFR-7 Security: The system shall restrict the issuing of violations to security officers and account management to the administrator, and shall disclose students' disability status to authorized users only, since disability status is sensitive personal data.

@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking Spot Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact campus utility — a parking attendant's clipboard, not a marketing page.
+   IDEA: the campus parking sign: petrol-blue panel, white "P", status lights in green/yellow/orange/red.
+   PICTURE: the live satellite map of Al-Aqiq campus with every bay lit in its status colour.
+   COLOUR and TYPE: petrol #0F3B4C brand, neutral ground, status colours reserved for spots only; IBM Plex Sans / Plex Sans Arabic.
+   LAYOUT: mobile — top bar, full map, bottom sheet, bottom nav; desktop — side rail, map, detail panel. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F5F4,#0C1417);--surface:light-dark(#FFFFFF,#132028);--surface2:light-dark(#EEF2F1,#1A2A33);
+--ink:light-dark(#11222B,#E4ECEE);--muted:light-dark(#55666E,#9DB0B7);--line:light-dark(#DCE3E2,#26363F);
+--brand:light-dark(#0F3B4C,#5FB3C9);--brand2:light-dark(#0B2C39,#8ED0E0);--on-brand:light-dark(#FFFFFF,#06171D);--brand-soft:light-dark(#E3EEF1,#173742);
+--free:#1E9E57;--soon:#E5B400;--later:#EA7A1A;--busy:#D2373A;--acc:#2F6FED;
+--ok-soft:light-dark(#E4F4EA,#123222);--warn-soft:light-dark(#FFF3D6,#3A2E0D);--bad-soft:light-dark(#FBE4E4,#3A1517);--bad-ink:light-dark(#A3202A,#FF9A9F);--ok-ink:light-dark(#156B3B,#7EDBA5);--warn-ink:light-dark(#7A5A00,#F5CF6B);
+--r:14px;--sh:0 1px 2px rgba(10,30,40,.06),0 6px 24px rgba(10,30,40,.08);
+--font:"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[lang=ar]{--font:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,"Segoe UI",Tahoma,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance;font-weight:600}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
+.small{font-size:13px;color:var(--muted)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 3 3 5.5v15.5L9 18.5l6 2.5 6-2.5V3l-6 2.5z"/><path d="M9 3v15.5M15 5.5V21"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="i-ticket" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11 22 2l-9 19-2-8z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></symbol>
+<symbol id="i-acc" viewBox="0 0 24 24"><circle cx="14" cy="4" r="1.6"/><path d="M14 7.5v6h5l2 6"/><path d="M14 10h4"/><path d="M10.5 9.6a6 6 0 1 0 6.9 8.4"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.3 3.9-8.2 14.2A2 2 0 0 0 3.8 21h16.4a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5"/></symbol>
+<symbol id="i-p" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/></symbol>
+</svg>
+
+<style>
+/* ---------- shared components ---------- */
+a.btn{text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid transparent;background:var(--brand);color:var(--on-brand);font-weight:600;font-size:15px;transition:background .18s,transform .12s,opacity .18s;white-space:nowrap}
+.btn:hover{background:var(--brand2)}.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.btn.ghost:hover{background:var(--surface2)}
+.btn.soft{background:var(--brand-soft);color:var(--brand)}.btn.soft:hover{filter:brightness(.97)}
+.btn.danger{background:var(--busy);color:#fff}.btn.danger:hover{background:#B42B2E}
+.btn.ok{background:#157A42;color:#fff}.btn.ok:hover{background:#106636}
+.btn.block{width:100%}.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:inherit;position:relative}
+.iconbtn:hover{background:rgba(127,127,127,.14)}
+.badge{position:absolute;top:6px;inset-inline-end:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--busy);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label,.lbl{font-size:14px;font-weight:600}
+.input,select.input{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:16px}
+.input:focus{outline:3px solid color-mix(in srgb,var(--acc) 40%,transparent);border-color:var(--acc)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--surface2);color:var(--ink);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok-ink)}.chip.warn{background:var(--warn-soft);color:var(--warn-ink)}.chip.bad{background:var(--bad-soft);color:var(--bad-ink)}.chip.info{background:var(--brand-soft);color:var(--brand)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.d-free{background:var(--free)}.d-soon{background:var(--soon)}.d-later{background:var(--later)}.d-busy{background:var(--busy)}
+.d-acc{background:transparent;border:3px solid var(--acc)}
+.row{display:flex;align-items:center;gap:10px}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500;text-align:end}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:15px;margin:10px 0}
+.msg.ok{background:var(--ok-soft);color:var(--ok-ink)}.msg.bad{background:var(--bad-soft);color:var(--bad-ink)}.msg.warn{background:var(--warn-soft);color:var(--warn-ink)}.msg.info{background:var(--brand-soft);color:var(--brand)}
+.msg svg{margin-top:2px}
+.seg{display:inline-flex;background:var(--surface2);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.empty svg{width:40px;height:40px;opacity:.5;margin-bottom:8px}
+table.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:start;font-size:13px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
+</style>
+
+<!-- ---------- LOGIN ---------- -->
+<style>
+#login{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.lg-art{position:relative;background:var(--brand);color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4vw,56px)}
+.lg-art svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.lg-art .over{position:relative;z-index:1}
+.lg-art h1{font-size:clamp(30px,4vw,46px);max-width:13ch;color:#fff}
+.lg-art p{max-width:38ch;opacity:.86;margin:12px 0 0}
+.lg-brand{display:flex;align-items:center;gap:12px;font-weight:600}
+.lg-brand .p{width:42px;height:42px;border-radius:10px;background:#fff;color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:24px}
+.lg-form{display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,5vw,64px);max-width:520px;width:100%;margin-inline:auto}
+.lg-top{display:flex;justify-content:flex-end;margin-bottom:auto}
+.lg-form h2{font-size:26px;margin-bottom:6px}
+.picker{position:relative}
+.picker .input{padding-inline-end:48px}
+.picker .tog{position:absolute;inset-inline-end:2px;top:1px;height:44px}
+.plist{position:absolute;z-index:20;inset-inline:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;list-style:none;margin:0}
+.plist li button{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border:0;background:transparent;border-radius:10px;text-align:start;min-height:56px}
+.plist li button:hover,.plist li button:focus-visible{background:var(--surface2)}
+.plist .av{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand)}
+.plist .t{font-weight:600}.plist .s{font-size:13px;color:var(--muted)}
+.lg-foot{margin-top:auto;padding-top:28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.linkbtn{border:0;background:none;color:var(--brand);font-weight:600;padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:820px){#login{grid-template-columns:1fr;grid-template-rows:auto 1fr}.lg-art{min-height:250px;gap:24px}.lg-art svg.scene{opacity:.28}.lg-art p{display:none}.lg-form{padding-top:20px}}
+</style>
+<section id="login" hidden>
+  <div class="lg-art">
+    <svg class="scene" viewBox="0 0 600 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs><linearGradient id="lgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14495D"/><stop offset="1" stop-color="#0A2834"/></linearGradient>
+      <g id="bay"><rect width="34" height="60" rx="3" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/></g></defs>
+      <rect width="600" height="700" fill="url(#lgg)"/>
+      <g transform="translate(70 190) rotate(-14)">
+        <rect x="-30" y="-30" width="560" height="260" rx="18" fill="rgba(255,255,255,.04)"/>
+        <g id="bays">
+          <use href="#bay" x="0"/><use href="#bay" x="42"/><use href="#bay" x="84"/><use href="#bay" x="126"/><use href="#bay" x="168"/><use href="#bay" x="210"/><use href="#bay" x="252"/><use href="#bay" x="294"/><use href="#bay" x="336"/><use href="#bay" x="378"/><use href="#bay" x="420"/><use href="#bay" x="462"/>
+        </g>
+        <use href="#bays" y="140"/>
+        <rect x="-30" y="80" width="560" height="40" fill="rgba(255,255,255,.05)"/>
+        <g stroke="#0A2834" stroke-width="3">
+          <circle cx="17" cy="30" r="9" fill="#1E9E57"/><circle cx="59" cy="30" r="9" fill="#D2373A"/><circle cx="101" cy="30" r="9" fill="#D2373A"/><circle cx="143" cy="30" r="9" fill="#1E9E57"/><circle cx="185" cy="30" r="9" fill="#EA7A1A"/><circle cx="227" cy="30" r="9" fill="#D2373A"/><circle cx="269" cy="30" r="9" fill="#E5B400"/><circle cx="311" cy="30" r="9" fill="#1E9E57"/><circle cx="353" cy="30" r="9" fill="#D2373A"/><circle cx="395" cy="30" r="9" fill="#1E9E57"/><circle cx="437" cy="30" r="9" fill="#EA7A1A"/><circle cx="479" cy="30" r="9" fill="#D2373A"/>
+          <circle cx="17" cy="170" r="9" fill="#D2373A"/><circle cx="59" cy="170" r="9" fill="#1E9E57"/><circle cx="101" cy="170" r="9" fill="#EA7A1A"/><circle cx="143" cy="170" r="9" fill="#D2373A"/><circle cx="185" cy="170" r="9" fill="#D2373A"/><circle cx="227" cy="170" r="9" fill="#1E9E57"/><circle cx="269" cy="170" r="9" fill="#D2373A"/><circle cx="311" cy="170" r="9" fill="#E5B400"/><circle cx="353" cy="170" r="9" fill="#1E9E57"/><circle cx="395" cy="170" r="9" fill="#D2373A"/><circle cx="437" cy="170" r="9" fill="#1E9E57"/><circle cx="479" cy="170" r="9" fill="#D2373A"/>
+        </g>
+        <circle cx="17" cy="30" r="15" fill="none" stroke="#5B8CFF" stroke-width="3"/>
+        <circle cx="17" cy="170" r="15" fill="none" stroke="#5B8CFF" stroke-width="3"/>
+      </g>
+      <defs><linearGradient id="fadeb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A2834" stop-opacity="0"/><stop offset="1" stop-color="#0A2834"/></linearGradient></defs>
+      <rect y="430" width="600" height="270" fill="url(#fadeb)"/>
+    </svg>
+    <div class="over lg-brand"><span class="p">P</span><span data-t="appName"></span></div>
+    <div class="over"><h1 data-t="loginHero"></h1><p data-t="loginLead"></p></div>
+  </div>
+  <div class="lg-form">
+    <div class="lg-top" style="gap:8px"><button class="iconbtn themebtn" type="button"></button><button class="btn ghost sm langbtn" type="button"><svg class="i"><use href="#i-globe"/></svg><span data-t="otherLang"></span></button></div>
+    <form id="loginForm" novalidate autocomplete="off">
+      <h2 data-t="signIn"></h2>
+      <p class="small" style="margin:0 0 22px" data-t="signInLead"></p>
+      <div class="field">
+        <label for="uid" data-t="uniId"></label>
+        <div class="picker">
+          <input id="uid" class="input num" inputmode="numeric" role="combobox" aria-autocomplete="list" aria-controls="plist" aria-expanded="false">
+          <button type="button" class="iconbtn tog" id="ptog" aria-label="Show sample accounts"><svg class="i"><use href="#i-down"/></svg></button>
+          <ul class="plist" id="plist" role="listbox" hidden></ul>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pwd" data-t="password"></label>
+        <input id="pwd" class="input" type="password" value="demo1234">
+      </div>
+      <div id="loginErr" class="msg bad" role="alert" hidden></div>
+      <button class="btn block" type="submit" data-t="signIn"></button>
+    </form>
+    <div class="lg-foot small"><span data-t="sampleNote"></span><button type="button" class="linkbtn" id="resetBtn" data-t="resetData"></button></div>
+  </div>
+</section>
+
+<!-- ---------- APP SHELL ---------- -->
+<style>
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);height:100%;height:100dvh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;background:var(--brand);color:#fff}
+.top .p{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:19px;flex:none}
+.top .ttl{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .who{margin-inline-start:auto;text-align:end;line-height:1.2;font-size:14px}
+.top .who small{display:block;opacity:.75;font-size:12px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-inline-start:12px;white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:#5BE08F;box-shadow:0 0 0 0 rgba(91,224,143,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(91,224,143,0)}100%{box-shadow:0 0 0 0 rgba(91,224,143,0)}}
+.side{background:var(--surface);border-inline-end:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.nav-b{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:transparent;font-weight:500;font-size:15px;color:var(--muted);text-align:start;width:100%}
+.nav-b:hover{background:var(--surface2);color:var(--ink)}
+.nav-b[aria-current=page]{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.main{position:relative;overflow:auto;min-height:0}
+.page{padding:clamp(16px,3vw,32px);max-width:1100px}
+.page>h1{margin-bottom:6px}.page>.lead{color:var(--muted);margin:0 0 22px}
+@media(max-width:820px){
+  #app{grid-template-columns:1fr;grid-template-rows:58px minmax(0,1fr) auto}
+  .side{grid-row:3;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);gap:2px}
+  .nav-b{flex:1;flex-direction:column;gap:2px;min-height:56px;padding:6px 2px;font-size:11.5px;justify-content:center;text-align:center;line-height:1.15}
+  .side .grow,.top .live span{display:none}
+  .top .who small{display:none}
+  .top .ttl{display:none}
+}
+</style>
+<section id="app" hidden>
+  <header class="top">
+    <span class="p" aria-hidden="true">P</span>
+    <span class="ttl" data-t="appName"></span>
+    <span class="live" title=""><i></i><span id="liveTxt"></span></span>
+    <div class="who"><span id="whoName"></span><small id="whoRole"></small></div>
+    <button class="iconbtn themebtn" type="button"></button>
+    <button class="iconbtn langbtn" type="button" data-tl="otherLang"><svg class="i"><use href="#i-globe"/></svg></button>
+    <button class="iconbtn" type="button" id="bellBtn" data-tl="notifications"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bellBadge" hidden></span></button>
+    <button class="iconbtn" type="button" id="logoutBtn" data-tl="logout"><svg class="i"><use href="#i-out"/></svg></button>
+  </header>
+  <nav class="side" id="nav" aria-label="Main"></nav>
+  <main class="main" id="main"></main>
+</section>
+
+<!-- ---------- MAP VIEW ---------- -->
+<style>
+.mapview{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#2b3a33}
+#map.no-tiles{background:#E7E3D8;background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);background-size:40px 40px}
+.maptools{position:absolute;z-index:500;top:12px;inset-inline:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.maptools>*{pointer-events:auto}
+.lots{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.lots::-webkit-scrollbar{display:none}
+.lotchip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;border:0;background:var(--surface);box-shadow:var(--sh);text-align:start;font-size:14px}
+.lotchip b{font-size:15px}.lotchip .meter{width:44px;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
+.lotchip .meter i{display:block;height:100%;background:var(--free)}
+.legend{position:absolute;z-index:500;bottom:14px;inset-inline-start:12px;background:var(--surface);border-radius:12px;box-shadow:var(--sh);padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;max-width:calc(100% - 24px)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tilenote{align-self:flex-start;background:rgba(17,34,43,.88);color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;max-width:340px}
+.bld-pin{background:var(--brand);color:#fff;font:600 13px/1 var(--font);padding:7px 10px;border-radius:9px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-50%);display:inline-block}
+.lot-pin{position:relative;background:#fff;color:#11222B;font:600 12px/1.1 var(--font);padding:6px 9px;border-radius:9px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);transform:translate(-50%,16px);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.lot-pin::after{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg)}
+.lot-pin .dot{width:10px;height:10px}
+.leaflet-container{font-family:var(--font);direction:ltr}
+:root[dir=rtl] .lot-pin,:root[dir=rtl] .bld-pin{direction:rtl}
+.lot-pin.up{transform:translate(-50%,calc(-100% - 16px))}.lot-pin.up::after{top:auto;bottom:-6px}
+.leaflet-control-attribution{font-size:10px}
+.panel{background:var(--surface);border-inline-start:1px solid var(--line);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.panel .x{margin-inline-start:auto}
+.sheet-handle{display:none}
+@media(max-width:820px){
+  .mapview{grid-template-columns:1fr}
+  .panel{position:absolute;z-index:1100;inset-inline:0;bottom:0;max-height:72%;border:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);transform:translateY(0);transition:transform .25s}
+  .panel.closed{transform:translateY(110%)}
+  .sheet-handle{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 0}
+  .legend{bottom:10px}
+}
+@media(min-width:821px){.panel.closed .pbody{display:none}.panel.closed .pidle{display:block}}
+.pidle{display:none}
+@media(min-width:821px){.mapview:has(#scene3d):has(.panel.closed){grid-template-columns:minmax(0,1fr) 0}.mapview:has(#scene3d) .panel.closed{display:none}.mapview:has(#scene3d) .legend{inset-inline-start:auto;right:12px;left:auto}}
+#scene3d{position:absolute;inset:66px 4px 8px;--g3:light-dark(#E6DECD,#2A3338)}
+#scene3d svg{width:100%;height:100%;display:block;overflow:hidden}
+.mapwrap{overflow:hidden}@media(min-width:821px){.panel{position:relative;z-index:2}}
+.mapwrap:has(#scene3d){background:linear-gradient(180deg,light-dark(#DCE8EC,#16242B),light-dark(#EFE9DD,#1C2A31))}
+.b3id{font-family:var(--font);font-weight:700;fill:light-dark(#11222B,#F1F4F5)}.b3nm{font-family:var(--font);font-weight:600;fill:light-dark(#3B4A52,#C9D3D7)}
+.bld{cursor:pointer;transition:filter .15s}.bld:hover,.bld:focus-visible{filter:brightness(1.08) drop-shadow(0 0 1.2px #2F6FED);outline:none}
+.bay{cursor:pointer}.bay:hover{filter:brightness(1.18)}
+.lot3,.lsign{cursor:pointer}.lsign:focus-visible{outline:none;filter:drop-shadow(0 0 1px #2F6FED)}
+.pulse{animation:pulse3 1.4s ease-out infinite}@keyframes pulse3{0%{stroke-opacity:1;stroke-width:.9}100%{stroke-opacity:0;stroke-width:3}}
+.v3hint{display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:var(--sh);font-weight:500}
+#v3bar .lotchip svg{transform:rotate(90deg)}:root[dir=rtl] #v3bar .lotchip svg{transform:rotate(-90deg)}
+@media(max-width:820px){#scene3d{inset:62px 2px 78px}.v3hint{font-size:13px;padding:6px 10px}}
+</style>
+
+<!-- ---------- MODAL + TOAST ---------- -->
+<style>
+.scrim{position:fixed;inset:0;z-index:2000;background:rgba(8,20,26,.55);display:grid;place-items:center;padding:16px;animation:fade .15s}
+.dialog{background:var(--surface);border-radius:18px;width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:rise .2s}
+.dialog h2{margin-bottom:4px}
+.dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{transform:translateY(12px);opacity:0}}
+#toasts{position:fixed;z-index:3000;top:72px;inset-inline-end:16px;display:grid;gap:8px;width:min(360px,calc(100% - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;box-shadow:var(--sh);font-size:14px;display:flex;gap:10px;animation:rise .2s}
+.toast b{display:block}
+.notifs{position:fixed;z-index:1500;top:64px;inset-inline-end:8px;width:min(400px,calc(100% - 16px));max-height:min(70dvh,560px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.notifs header{position:sticky;top:0;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.nitem{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.nitem.unread{background:var(--brand-soft)}
+.nitem .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);flex:none}
+.nitem .ic.bad{background:var(--bad-soft);color:var(--bad-ink)}.nitem .ic.ok{background:var(--ok-soft);color:var(--ok-ink)}.nitem .ic.warn{background:var(--warn-soft);color:var(--warn-ink)}
+</style>
+<div id="modalRoot"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="notifRoot"></div>
+<script>const SPOTS_RAW=[["B5-R1-01","P-A","B5",1,1,1,20.1827218,41.6369782],["B5-R1-02","P-A","B5",1,2,1,20.1827352,41.6369975],["B5-R1-03","P-A","B5",1,3,0,20.1827487,41.6370167],["B5-R1-04","P-A","B5",1,4,0,20.1827621,41.6370359],["B5-R1-05","P-A","B5",1,5,0,20.1827755,41.6370552],["B5-R1-06","P-A","B5",1,6,0,20.182789,41.6370744],["B5-R1-07","P-A","B5",1,7,0,20.1828024,41.6370936],["B5-R1-08","P-A","B5",1,8,0,20.1828158,41.6371129],["B5-R1-09","P-A","B5",1,9,0,20.1828292,41.6371321],["B5-R1-10","P-A","B5",1,10,0,20.1828427,41.6371513],["B5-R2-01","P-A","B5",2,1,0,20.182671,41.6370181],["B5-R2-02","P-A","B5",2,2,0,20.1826844,41.6370373],["B5-R2-03","P-A","B5",2,3,0,20.1826979,41.6370566],["B5-R2-04","P-A","B5",2,4,0,20.1827113,41.6370758],["B5-R2-05","P-A","B5",2,5,0,20.1827247,41.637095],["B5-R2-06","P-A","B5",2,6,0,20.1827382,41.6371143],["B5-R2-07","P-A","B5",2,7,0,20.1827516,41.6371335],["B5-R2-08","P-A","B5",2,8,0,20.182765,41.6371527],["B5-R2-09","P-A","B5",2,9,0,20.1827784,41.637172],["B5-R2-10","P-A","B5",2,10,0,20.1827919,41.6371912],["B5-R3-01","P-A","B5",3,1,0,20.1825132,41.6370462],["B5-R3-02","P-A","B5",3,2,0,20.1825263,41.6370657],["B5-R3-03","P-A","B5",3,3,0,20.1825395,41.6370851],["B5-R3-04","P-A","B5",3,4,0,20.1825526,41.6371046],["B5-R3-05","P-A","B5",3,5,0,20.1825657,41.6371241],["B5-R3-06","P-A","B5",3,6,0,20.1825789,41.6371435],["B5-R3-07","P-A","B5",3,7,0,20.182592,41.637163],["B5-R3-08","P-A","B5",3,8,0,20.1826051,41.6371825],["B5-R3-09","P-A","B5",3,9,0,20.1826183,41.6372019],["B5-R3-10","P-A","B5",3,10,0,20.1826314,41.6372214],["B4-R1-01","P-B","B4",1,1,1,20.180222,41.6360694],["B4-R1-02","P-B","B4",1,2,1,20.1802346,41.6360893],["B4-R1-03","P-B","B4",1,3,0,20.1802472,41.6361091],["B4-R1-04","P-B","B4",1,4,0,20.1802598,41.636129],["B4-R1-05","P-B","B4",1,5,0,20.1802725,41.6361488],["B4-R1-06","P-B","B4",1,6,0,20.1802851,41.6361687],["B4-R1-07","P-B","B4",1,7,0,20.1802977,41.6361885],["B4-R1-08","P-B","B4",1,8,0,20.1803103,41.6362084],["B4-R1-09","P-B","B4",1,9,0,20.1803229,41.6362282],["B4-R1-10","P-B","B4",1,10,0,20.1803355,41.6362481],["B4-R2-01","P-B","B4",2,1,0,20.1801696,41.6361069],["B4-R2-02","P-B","B4",2,2,0,20.1801822,41.6361267],["B4-R2-03","P-B","B4",2,3,0,20.1801948,41.6361466],["B4-R2-04","P-B","B4",2,4,0,20.1802074,41.6361664],["B4-R2-05","P-B","B4",2,5,0,20.18022,41.6361862],["B4-R2-06","P-B","B4",2,6,0,20.1802326,41.6362061],["B4-R2-07","P-B","B4",2,7,0,20.1802452,41.6362259],["B4-R2-08","P-B","B4",2,8,0,20.1802578,41.6362458],["B4-R2-09","P-B","B4",2,9,0,20.1802705,41.6362656],["B4-R2-10","P-B","B4",2,10,0,20.1802831,41.6362855],["B4-R3-01","P-B","B4",3,1,0,20.1801145,41.6362432],["B4-R3-02","P-B","B4",3,2,0,20.1801281,41.6362623],["B4-R3-03","P-B","B4",3,3,0,20.1801417,41.6362814],["B4-R3-04","P-B","B4",3,4,0,20.1801553,41.6363005],["B4-R3-05","P-B","B4",3,5,0,20.1801688,41.6363196],["B4-R3-06","P-B","B4",3,6,0,20.1801824,41.6363388],["B4-R3-07","P-B","B4",3,7,0,20.180196,41.6363579],["B4-R3-08","P-B","B4",3,8,0,20.1802096,41.636377],["B4-R3-09","P-B","B4",3,9,0,20.1802231,41.6363961],["B4-R3-10","P-B","B4",3,10,0,20.1802367,41.6364152],["B3-R1-01","P-C","B3",1,1,1,20.1786371,41.6362191],["B3-R1-02","P-C","B3",1,2,1,20.1786492,41.6362393],["B3-R1-03","P-C","B3",1,3,0,20.1786613,41.6362595],["B3-R1-04","P-C","B3",1,4,0,20.1786734,41.6362797],["B3-R1-05","P-C","B3",1,5,0,20.1786855,41.6362998],["B3-R1-06","P-C","B3",1,6,0,20.1786976,41.63632],["B3-R1-07","P-C","B3",1,7,0,20.1787098,41.6363402],["B3-R1-08","P-C","B3",1,8,0,20.1787219,41.6363604],["B3-R1-09","P-C","B3",1,9,0,20.178734,41.6363806],["B3-R1-10","P-C","B3",1,10,0,20.1787461,41.6364008],["B3-R2-01","P-C","B3",2,1,0,20.1785838,41.636255],["B3-R2-02","P-C","B3",2,2,0,20.1785959,41.6362752],["B3-R2-03","P-C","B3",2,3,0,20.178608,41.6362954],["B3-R2-04","P-C","B3",2,4,0,20.1786201,41.6363156],["B3-R2-05","P-C","B3",2,5,0,20.1786322,41.6363358],["B3-R2-06","P-C","B3",2,6,0,20.1786443,41.636356],["B3-R2-07","P-C","B3",2,7,0,20.1786564,41.6363762],["B3-R2-08","P-C","B3",2,8,0,20.1786685,41.6363964],["B3-R2-09","P-C","B3",2,9,0,20.1786806,41.6364166],["B3-R2-10","P-C","B3",2,10,0,20.1786927,41.6364367],["B3-R3-01","P-C","B3",3,1,0,20.178514,41.6363829],["B3-R3-02","P-C","B3",3,2,0,20.1785268,41.6364026],["B3-R3-03","P-C","B3",3,3,0,20.1785395,41.6364224],["B3-R3-04","P-C","B3",3,4,0,20.1785523,41.6364421],["B3-R3-05","P-C","B3",3,5,0,20.178565,41.6364619],["B3-R3-06","P-C","B3",3,6,0,20.1785778,41.6364816],["B3-R3-07","P-C","B3",3,7,0,20.1785905,41.6365013],["B3-R3-08","P-C","B3",3,8,0,20.1786033,41.6365211],["B3-R3-09","P-C","B3",3,9,0,20.178616,41.6365408],["B3-R3-10","P-C","B3",3,10,0,20.1786288,41.6365606],["B2-R1-01","P-D","B2",1,1,1,20.1777883,41.6354368],["B2-R1-02","P-D","B2",1,2,1,20.1777996,41.6354575],["B2-R1-03","P-D","B2",1,3,0,20.1778109,41.6354782],["B2-R1-04","P-D","B2",1,4,0,20.1778222,41.6354989],["B2-R1-05","P-D","B2",1,5,0,20.1778335,41.6355197],["B2-R1-06","P-D","B2",1,6,0,20.1778448,41.6355404],["B2-R1-07","P-D","B2",1,7,0,20.1778561,41.6355611],["B2-R1-08","P-D","B2",1,8,0,20.1778674,41.6355818],["B2-R1-09","P-D","B2",1,9,0,20.1778787,41.6356025],["B2-R1-10","P-D","B2",1,10,0,20.17789,41.6356232],["B2-R1-11","P-D","B2",1,11,0,20.1779013,41.6356439],["B2-R1-12","P-D","B2",1,12,0,20.1779126,41.6356646],["B2-R1-13","P-D","B2",1,13,0,20.1779239,41.6356853],["B2-R1-14","P-D","B2",1,14,0,20.1779352,41.635706],["B2-R1-15","P-D","B2",1,15,0,20.1779466,41.6357267],["B2-R2-01","P-D","B2",2,1,0,20.1777383,41.6354675],["B2-R2-02","P-D","B2",2,2,0,20.1777496,41.6354882],["B2-R2-03","P-D","B2",2,3,0,20.1777609,41.6355089],["B2-R2-04","P-D","B2",2,4,0,20.1777722,41.6355296],["B2-R2-05","P-D","B2",2,5,0,20.1777835,41.6355503],["B2-R2-06","P-D","B2",2,6,0,20.1777948,41.635571],["B2-R2-07","P-D","B2",2,7,0,20.1778061,41.6355917],["B2-R2-08","P-D","B2",2,8,0,20.1778174,41.6356125],["B2-R2-09","P-D","B2",2,9,0,20.1778287,41.6356332],["B2-R2-10","P-D","B2",2,10,0,20.17784,41.6356539],["B2-R2-11","P-D","B2",2,11,0,20.1778513,41.6356746],["B2-R2-12","P-D","B2",2,12,0,20.1778626,41.6356953],["B2-R2-13","P-D","B2",2,13,0,20.1778739,41.635716],["B2-R2-14","P-D","B2",2,14,0,20.1778852,41.6357367],["B2-R2-15","P-D","B2",2,15,0,20.1778965,41.6357574]];
+const I18N={
+en:{
+appName:"Parking Spot Tracker",otherLang:"العربية",
+loginHero:"Know where to park before you drive in.",
+loginLead:"Live availability for every bay at Al-Baha University, Al-Aqiq campus. Reserve, check in, check out.",
+signIn:"Sign in",signInLead:"Use your university ID. Tap the arrow to pick a sample account.",
+uniId:"University ID",password:"Password",sampleNote:"Prototype · sample data only, no real student records",resetData:"Reset sample data",
+resetDone:"Sample data reset.",
+errUnknown:"No account with this university ID.",errSuspended:"This account is suspended. Contact the system administrator.",errPwd:"Enter your password.",
+role_student:"Student",role_disabled:"Student with Disability",role_officer:"Security Officer",role_admin:"System Administrator",
+pick_student:"Reserve, check in and out",pick_disabled:"Can also reserve accessible spots",pick_officer:"Spot status, check-out, violations",pick_admin:"User accounts and parking spots",
+logout:"Log out",notifications:"Notifications",live:"Live",updated:"Updated {t}",
+nav_map:"Parking map",nav_find:"Find by building",nav_res:"My reservation",nav_hist:"History",nav_alerts:"Alerts",nav_viol:"Violations",nav_users:"User accounts",nav_spots:"Parking spots",
+legend_free:"Free",legend_soon:"Free in 1–5 min",legend_later:"Free in 5 min–1 h",legend_busy:"Reserved > 1 h",legend_acc:"Accessible",
+freeOf:"{f}/{n} free",tilesOff:"Satellite imagery is blocked in this viewer. Showing the campus layout from our coordinates.",
+pickSpot:"Select a spot",pickSpotLead:"Tap a coloured bay on the map, or a parking area above, to see its status.",
+spot:"Spot",lot:"Parking area",building:"Building",type:"Type",status:"Status",rowBay:"Row / bay",
+t_standard:"Standard",t_accessible:"Accessible",
+st_free:"Free now",st_soon:"Free in {m} min",st_later:"Free in {m} min",st_busy:"Reserved, free at {t}",st_occ:"Occupied (reported by security)",st_over:"Overstay — not checked out",st_upcoming:"Free now · reserved from {t}",
+reserveThis:"Reserve this spot",directions:"Directions in Google Maps",close:"Close",cancel:"Cancel",back:"Back",confirm:"Confirm",save:"Save",
+startTime:"Start time",now:"Now",later:"Later today",duration:"Duration",dur:"{h}",hours:"{n} h",mins:"{n} min",
+maxRule:"Maximum 3 hours. Check in within 15 minutes of the start time or the reservation is cancelled.",
+confirmRes:"Confirm reservation",
+resOk:"Reservation confirmed",resOkMsg:"Spot {s} is yours from {a} to {b}.",
+err_hasActive:"You already have an active reservation. A student can hold one reservation at a time.",
+err_taken:"This spot is not free for the selected time. Choose another spot or time.",
+err_notEligible:"This is an accessible spot. Your account is not classified as eligible for accessible spots.",
+err_past:"The start time has already passed.",err_max:"The maximum reservation is 3 hours.",
+err_noFree:"No free spot was found near this building for that time.",
+find_title:"Find a spot by building",find_lead:"Choose where you are going. The system assigns the nearest free spot.",
+destBuilding:"Destination building",wantAcc:"I need an accessible spot",findBtn:"Find nearest spot",
+assigned:"Nearest free spot",dist:"Distance",lotOf:"{b} parking",err_dur:"Choose a duration between 30 minutes and 3 hours.",err_busy:"The system was busy. Please try again.",err_lost:"Another student booked this spot at the same moment. Your reservation was not kept — please choose another spot.",distance:"{m} m from the building",anotherWay:"Prefer to choose? Open the parking map.",
+res_title:"My reservation",res_none:"You have no active reservation.",res_noneLead:"Reserve from the map or let the system find the nearest spot.",
+goMap:"Open parking map",goFind:"Find by building",
+rs_reserved:"Reserved",rs_checked_in:"Checked in",rs_completed:"Completed",rs_cancelled:"Cancelled",rs_no_show:"No-show",
+checkIn:"Check in",checkOut:"Check out",extend:"Extend 30 min",cancelRes:"Cancel reservation",
+ciOpens:"Check-in opens at {t}.",ciWindow:"Check in within {c} or the reservation is cancelled as a no-show.",
+endsIn:"Ends in {c}",endedGrace:"Time is up. Check out within {c} to avoid an overstay report.",overstay:"Overstay — reported to security.",
+extLeft:"Extensions left: {n} of 2",
+ext_ok:"Extended to {t}.",ext_max:"You have used both extensions.",ext_taken:"Can’t extend: the spot is reserved by someone else right after.",ext_late:"Can’t extend after the end time.",
+cancelQ:"Cancel this reservation?",cancelQLead:"The spot is released and shown as free to other students.",cancelled:"Reservation cancelled. Spot {s} is free again.",
+checkedIn:"Checked in at spot {s}.",checkedOut:"Checked out. Spot {s} is free again.",
+from:"From",to:"To",reservedAt:"Reserved",checkedInAt:"Checked in",checkedOutAt:"Checked out",
+hist_title:"Reservation history",hist_lead:"Your past reservations and any violations on your account.",hist_none:"No past reservations yet.",
+viol_mine:"Violations on my account",
+alerts_title:"Alerts",alerts_lead:"Cars past their 15-minute check-out grace, and spots reported as occupied without a reservation.",
+alerts_none:"No open alerts. All reservations are within their time.",
+al_over:"Overstay",al_occ:"Occupied without reservation",overBy:"{m} min past the end",
+manualOut:"Check out manually",issueViol:"Verify and issue violation",updStatus:"Update spot status",markFree:"Mark as free",markOcc:"Mark as occupied",
+alreadyFree:"Spot is already free. Nothing to check out.",manualOutOk:"Spot {s} checked out manually.",statusOk:"Spot {s} marked as {v}.",
+v_free:"free",v_occ:"occupied",
+viol_title:"Violations",viol_lead:"Violations issued by security officers.",viol_none:"No violations issued yet.",
+vt_overstay:"Overstay",vt_reserved:"Reserved spot misuse",vt_accessible:"Accessible spot misuse",
+verifyTitle:"Verify reservation",verifyLead:"Enter the plate of the car parked in spot {s}.",plate:"Car plate",verifyBtn:"Verify",
+vr_owner:"Registered to",vr_unknown:"Not registered in the system",vr_holder:"Reservation on this spot",vr_noneRes:"No reservation now",
+vr_valid:"Reservation is valid. No violation found.",vr_found:"Possible violation found. Select one or more types.",
+types:"Violation type (one or more)",issueBtn:"Issue violation",violOk:"Violation issued and sent to the student.",violPickOne:"Select at least one violation type.",
+issuedBy:"Issued by",car:"Car",when:"When",
+users_title:"User accounts",users_lead:"Add, edit or suspend accounts and classify students eligible for accessible spots.",
+addUser:"Add user",editUser:"Edit user",name:"Name",nameAr:"Name (Arabic)",role:"Role",eligible:"Eligible for accessible spots",
+active:"Active",suspended:"Suspended",suspend:"Suspend",activate:"Activate",del:"Delete",yes:"Yes",no:"No",
+delQ:"Delete this account?",delLead:"The account and its sign-in are removed. This cannot be undone.",
+userSaved:"Account saved.",userDel:"Account deleted.",idTaken:"This university ID already exists.",idReq:"Enter a university ID and a name.",
+cantSelf:"You can’t suspend or delete your own account.",hasActiveRes:"This user has an active reservation; it stays until it ends.",
+search:"Search by ID, name or plate",
+spots_title:"Parking spots",spots_lead:"Review each parking area and the state and details of every spot.",
+capacity:"Capacity",freeNow:"Free",reserved:"Reserved",occupied:"Occupied",accCount:"Accessible",serves:"Serves",allLots:"All parking areas",allStates:"All states",
+s_free:"Free",s_reserved:"Reserved",s_occupied:"Occupied",
+n_confirm:"Reservation confirmed",n_confirmB:"Spot {s}, {a}–{b}.",
+n_remind:"Your reservation ends in 10 minutes",n_remindB:"Spot {s} ends at {t}. You can extend by 30 minutes.",
+n_noshow:"Reservation cancelled (no-show)",n_noshowB:"You did not check in to spot {s} within 15 minutes.",
+n_overU:"Overstay reported",n_overUB:"You did not check out of spot {s} within 15 minutes of the end. Security was notified.",
+n_overO:"Overstay at spot {s}",n_overOB:"{n} did not check out. {m} min past the end.",
+n_viol:"Violation issued",n_violB:"{v} at spot {s}.",
+n_cancel:"Reservation cancelled",n_cancelB:"Spot {s} was released.",
+n_out:"Checked out by security",n_outB:"Spot {s} was checked out manually.",
+n_ext:"Reservation extended",n_extB:"Spot {s} now ends at {t}.",
+markRead:"Mark all read",tapHint:"Tap a building to get its nearest free spot, or tap a parking area to see its bays.",tapBld:"get the nearest free spot",tapHintStaff:"Tap a parking area or a building to see its bays, then tap a bay.",whenFree:"When free ({t})",off_wait:"Reserved for {n}, waiting for check-in until {t}. If no one checks in, the system releases it automatically (no-show).",off_free:"This spot is free.",dayMode:"Morning mode",nightMode:"Night mode",backAll:"All parking areas",assignT:"Nearest free spot to {b}",assignLead:"The system assigned this spot automatically. Confirm to reserve it.",pickOther:"Prefer another bay? Tap it on the map.",v_expected:"Car registered to the reservation on this spot",verifyThis:"Verify this car",otherPlate:"Another plate",noNotif:"No notifications yet.",
+minAgo:"{n} min ago",justNow:"just now",
+},
+ar:{
+appName:"متتبع مواقف السيارات",otherLang:"English",
+loginHero:"اعرف أين ستوقف سيارتك قبل أن تصل.",
+loginLead:"توفر مباشر لكل موقف في جامعة الباحة، المقر الرئيسي بالعقيق. احجز، وسجّل وصولك ومغادرتك.",
+signIn:"تسجيل الدخول",signInLead:"استخدم رقمك الجامعي. اضغط السهم لاختيار حساب تجريبي.",
+uniId:"الرقم الجامعي",password:"كلمة المرور",sampleNote:"نموذج أولي · بيانات تجريبية فقط، لا توجد بيانات طلاب حقيقية",resetData:"إعادة ضبط البيانات التجريبية",
+resetDone:"تمت إعادة ضبط البيانات التجريبية.",
+errUnknown:"لا يوجد حساب بهذا الرقم الجامعي.",errSuspended:"هذا الحساب موقوف. تواصل مع مدير النظام.",errPwd:"أدخل كلمة المرور.",
+role_student:"طالب",role_disabled:"طالب من ذوي الإعاقة",role_officer:"رجل الأمن",role_admin:"مدير النظام",
+pick_student:"الحجز وتسجيل الوصول والمغادرة",pick_disabled:"يمكنه أيضًا حجز مواقف ذوي الإعاقة",pick_officer:"حالة المواقف، المغادرة، المخالفات",pick_admin:"حسابات المستخدمين والمواقف",
+logout:"تسجيل الخروج",notifications:"الإشعارات",live:"مباشر",updated:"آخر تحديث {t}",
+nav_map:"خريطة المواقف",nav_find:"البحث حسب المبنى",nav_res:"حجزي",nav_hist:"السجل",nav_alerts:"التنبيهات",nav_viol:"المخالفات",nav_users:"حسابات المستخدمين",nav_spots:"المواقف",
+legend_free:"متاح",legend_soon:"متاح خلال 1–5 د",legend_later:"متاح خلال 5 د–1 س",legend_busy:"محجوز أكثر من ساعة",legend_acc:"لذوي الإعاقة",
+freeOf:"{f}/{n} متاح",tilesOff:"صور الأقمار الصناعية محجوبة في هذا العارض. نعرض مخطط الحرم من إحداثياتنا.",
+pickSpot:"اختر موقفًا",pickSpotLead:"اضغط على موقف ملوّن في الخريطة، أو على إحدى مناطق المواقف بالأعلى، لمعرفة حالته.",
+spot:"الموقف",lot:"منطقة المواقف",building:"المبنى",type:"النوع",status:"الحالة",rowBay:"الصف / الرقم",
+t_standard:"عادي",t_accessible:"لذوي الإعاقة",
+st_free:"متاح الآن",st_soon:"متاح خلال {m} د",st_later:"متاح خلال {m} د",st_busy:"محجوز، يتاح الساعة {t}",st_occ:"مشغول (بلاغ من الأمن)",st_over:"تجاوز الوقت — لم يسجّل المغادرة",st_upcoming:"متاح الآن · محجوز من {t}",
+reserveThis:"احجز هذا الموقف",directions:"الاتجاهات في خرائط Google",close:"إغلاق",cancel:"إلغاء",back:"رجوع",confirm:"تأكيد",save:"حفظ",
+startTime:"وقت البدء",now:"الآن",later:"لاحقًا اليوم",duration:"المدة",dur:"{h}",hours:"{n} س",mins:"{n} د",
+maxRule:"الحد الأقصى 3 ساعات. سجّل وصولك خلال 15 دقيقة من وقت البدء وإلا يُلغى الحجز.",
+confirmRes:"تأكيد الحجز",
+resOk:"تم تأكيد الحجز",resOkMsg:"الموقف {s} محجوز لك من {a} إلى {b}.",
+err_hasActive:"لديك حجز نشط بالفعل. يمكن للطالب الاحتفاظ بحجز واحد فقط في كل مرة.",
+err_taken:"هذا الموقف غير متاح في الوقت المحدد. اختر موقفًا أو وقتًا آخر.",
+err_notEligible:"هذا موقف مخصص لذوي الإعاقة، وحسابك غير مصنّف مؤهلًا لهذه المواقف.",
+err_past:"وقت البدء قد مضى.",err_max:"الحد الأقصى للحجز 3 ساعات.",
+err_noFree:"لم يُعثر على موقف متاح قرب هذا المبنى في هذا الوقت.",
+find_title:"البحث عن موقف حسب المبنى",find_lead:"اختر وجهتك، وسيخصص لك النظام أقرب موقف متاح.",
+destBuilding:"مبنى الوجهة",wantAcc:"أحتاج موقفًا لذوي الإعاقة",findBtn:"ابحث عن أقرب موقف",
+assigned:"أقرب موقف متاح",dist:"المسافة",lotOf:"مواقف {b}",err_dur:"اختر مدة بين 30 دقيقة و3 ساعات.",err_busy:"النظام مشغول. حاول مرة أخرى.",err_lost:"حجز طالب آخر هذا الموقف في اللحظة نفسها. لم يُحفظ حجزك — اختر موقفًا آخر.",distance:"{m} م من المبنى",anotherWay:"تفضّل الاختيار بنفسك؟ افتح خريطة المواقف.",
+res_title:"حجزي",res_none:"لا يوجد لديك حجز نشط.",res_noneLead:"احجز من الخريطة أو دع النظام يجد لك أقرب موقف.",
+goMap:"افتح خريطة المواقف",goFind:"البحث حسب المبنى",
+rs_reserved:"محجوز",rs_checked_in:"تم تسجيل الوصول",rs_completed:"مكتمل",rs_cancelled:"ملغى",rs_no_show:"لم يحضر",
+checkIn:"تسجيل الوصول",checkOut:"تسجيل المغادرة",extend:"تمديد 30 دقيقة",cancelRes:"إلغاء الحجز",
+ciOpens:"يبدأ تسجيل الوصول الساعة {t}.",ciWindow:"سجّل وصولك خلال {c} وإلا يُلغى الحجز لعدم الحضور.",
+endsIn:"ينتهي خلال {c}",endedGrace:"انتهى الوقت. سجّل المغادرة خلال {c} لتجنب بلاغ تجاوز الوقت.",overstay:"تجاوز الوقت — تم إبلاغ الأمن.",
+extLeft:"التمديدات المتبقية: {n} من 2",
+ext_ok:"تم التمديد حتى {t}.",ext_max:"استخدمت التمديدين المسموح بهما.",ext_taken:"لا يمكن التمديد: الموقف محجوز لشخص آخر بعد حجزك مباشرة.",ext_late:"لا يمكن التمديد بعد انتهاء الوقت.",
+cancelQ:"إلغاء هذا الحجز؟",cancelQLead:"سيُحرَّر الموقف ويظهر متاحًا لبقية الطلاب.",cancelled:"تم إلغاء الحجز. الموقف {s} متاح من جديد.",
+checkedIn:"تم تسجيل الوصول في الموقف {s}.",checkedOut:"تم تسجيل المغادرة. الموقف {s} متاح من جديد.",
+from:"من",to:"إلى",reservedAt:"وقت الحجز",checkedInAt:"تسجيل الوصول",checkedOutAt:"تسجيل المغادرة",
+hist_title:"سجل الحجوزات",hist_lead:"حجوزاتك السابقة وأي مخالفات على حسابك.",hist_none:"لا توجد حجوزات سابقة بعد.",
+viol_mine:"المخالفات على حسابي",
+alerts_title:"التنبيهات",alerts_lead:"سيارات تجاوزت مهلة المغادرة 15 دقيقة، ومواقف أُبلغ أنها مشغولة دون حجز.",
+alerts_none:"لا توجد تنبيهات مفتوحة. جميع الحجوزات ضمن وقتها.",
+al_over:"تجاوز الوقت",al_occ:"مشغول دون حجز",overBy:"{m} د بعد الانتهاء",
+manualOut:"تسجيل مغادرة يدويًا",issueViol:"التحقق وإصدار مخالفة",updStatus:"تحديث حالة الموقف",markFree:"تعيين كمتاح",markOcc:"تعيين كمشغول",
+alreadyFree:"الموقف متاح بالفعل. لا يوجد ما يُسجَّل.",manualOutOk:"تم تسجيل مغادرة الموقف {s} يدويًا.",statusOk:"تم تعيين الموقف {s} {v}.",
+v_free:"متاحًا",v_occ:"مشغولًا",
+viol_title:"المخالفات",viol_lead:"المخالفات الصادرة من رجال الأمن.",viol_none:"لم تصدر أي مخالفات بعد.",
+vt_overstay:"تجاوز الوقت",vt_reserved:"إساءة استخدام موقف محجوز",vt_accessible:"إساءة استخدام موقف ذوي الإعاقة",
+verifyTitle:"التحقق من الحجز",verifyLead:"أدخل لوحة السيارة المتوقفة في الموقف {s}.",plate:"لوحة السيارة",verifyBtn:"تحقق",
+vr_owner:"مسجّلة باسم",vr_unknown:"غير مسجّلة في النظام",vr_holder:"الحجز على هذا الموقف",vr_noneRes:"لا يوجد حجز الآن",
+vr_valid:"الحجز صحيح. لا توجد مخالفة.",vr_found:"توجد مخالفة محتملة. اختر نوعًا واحدًا أو أكثر.",
+types:"نوع المخالفة (واحد أو أكثر)",issueBtn:"إصدار المخالفة",violOk:"صدرت المخالفة وأُرسلت إلى الطالب.",violPickOne:"اختر نوع مخالفة واحدًا على الأقل.",
+issuedBy:"أصدرها",car:"السيارة",when:"الوقت",
+users_title:"حسابات المستخدمين",users_lead:"أضف الحسابات أو عدّلها أو أوقفها، وصنّف الطلاب المؤهلين لمواقف ذوي الإعاقة.",
+addUser:"إضافة مستخدم",editUser:"تعديل المستخدم",name:"الاسم",nameAr:"الاسم (بالعربية)",role:"الدور",eligible:"مؤهل لمواقف ذوي الإعاقة",
+active:"نشط",suspended:"موقوف",suspend:"إيقاف",activate:"تفعيل",del:"حذف",yes:"نعم",no:"لا",
+delQ:"حذف هذا الحساب؟",delLead:"سيُحذف الحساب وبيانات دخوله. لا يمكن التراجع عن ذلك.",
+userSaved:"تم حفظ الحساب.",userDel:"تم حذف الحساب.",idTaken:"هذا الرقم الجامعي موجود مسبقًا.",idReq:"أدخل الرقم الجامعي والاسم.",
+cantSelf:"لا يمكنك إيقاف حسابك أو حذفه.",hasActiveRes:"لدى هذا المستخدم حجز نشط وسيبقى حتى ينتهي.",
+search:"ابحث بالرقم أو الاسم أو اللوحة",
+spots_title:"المواقف",spots_lead:"راجع كل منطقة مواقف وحالة وتفاصيل كل موقف.",
+capacity:"السعة",freeNow:"متاح",reserved:"محجوز",occupied:"مشغول",accCount:"لذوي الإعاقة",serves:"يخدم",allLots:"كل مناطق المواقف",allStates:"كل الحالات",
+s_free:"متاح",s_reserved:"محجوز",s_occupied:"مشغول",
+n_confirm:"تم تأكيد الحجز",n_confirmB:"الموقف {s}، {a}–{b}.",
+n_remind:"ينتهي حجزك خلال 10 دقائق",n_remindB:"ينتهي الموقف {s} الساعة {t}. يمكنك التمديد 30 دقيقة.",
+n_noshow:"أُلغي الحجز (عدم حضور)",n_noshowB:"لم تسجّل وصولك إلى الموقف {s} خلال 15 دقيقة.",
+n_overU:"بلاغ تجاوز الوقت",n_overUB:"لم تسجّل مغادرة الموقف {s} خلال 15 دقيقة من انتهاء الحجز. تم إبلاغ الأمن.",
+n_overO:"تجاوز الوقت في الموقف {s}",n_overOB:"{n} لم يسجّل المغادرة. {m} د بعد الانتهاء.",
+n_viol:"صدرت مخالفة",n_violB:"{v} في الموقف {s}.",
+n_cancel:"تم إلغاء الحجز",n_cancelB:"تم تحرير الموقف {s}.",
+n_out:"سجّل الأمن مغادرتك",n_outB:"تم تسجيل مغادرة الموقف {s} يدويًا.",
+n_ext:"تم تمديد الحجز",n_extB:"ينتهي الموقف {s} الآن الساعة {t}.",
+markRead:"تعليم الكل كمقروء",tapHint:"اضغط على مبنى ليخصص لك النظام أقرب موقف متاح، أو على منطقة مواقف لرؤية مواقفها.",tapBld:"احصل على أقرب موقف متاح",tapHintStaff:"اضغط على منطقة مواقف أو مبنى لرؤية المواقف، ثم اضغط على موقف.",whenFree:"عند توفره ({t})",off_wait:"محجوز لـ {n} بانتظار تسجيل الوصول حتى {t}. إذا لم يسجّل أحد، يحرّره النظام تلقائيًا (عدم حضور).",off_free:"هذا الموقف متاح.",dayMode:"الوضع النهاري",nightMode:"الوضع الليلي",backAll:"كل مناطق المواقف",assignT:"أقرب موقف متاح إلى {b}",assignLead:"خصّص النظام هذا الموقف تلقائيًا. أكّد لحجزه.",pickOther:"تفضّل موقفًا آخر؟ اضغط عليه في الخريطة.",v_expected:"السيارة المسجلة للحجز على هذا الموقف",verifyThis:"تحقق من هذه السيارة",otherPlate:"لوحة أخرى",noNotif:"لا توجد إشعارات بعد.",
+minAgo:"قبل {n} د",justNow:"الآن",
+}};
+/* ================= CAMPUS DATA (from campus_locations.json / parking_spots.csv) ================= */
+const BUILDINGS={
+ B2:{id:'B2',en:'Building 2',ar:'مبنى رقم 2',col:{en:'Applied Medical Sciences, Dentistry, Pharmacy, Nursing',ar:'العلوم الطبية التطبيقية، طب الأسنان، الصيدلة، التمريض'},lat:20.1780387,lng:41.6354839},
+ B3:{id:'B3',en:'Building 3',ar:'مبنى رقم 3',col:{en:'Science, Computer Science & IT',ar:'العلوم، علوم الحاسب وتقنية المعلومات'},lat:20.1791965,lng:41.6361617},
+ B4:{id:'B4',en:'Building 4',ar:'مبنى رقم 4',col:{en:'Business, Engineering, Arts & Humanities',ar:'إدارة الأعمال، الهندسة، الآداب والعلوم الإنسانية'},lat:20.1811528,lng:41.6365126},
+ B5:{id:'B5',en:'Building 5',ar:'مبنى رقم 5',col:{en:'College of Engineering (new building)',ar:'كلية الهندسة (المبنى الجديد)'},lat:20.1824,lng:41.63574}};
+const LOTS={
+ 'P-A':{id:'P-A',short:'B5',en:'B5 parking — east of Building 5',ar:'مواقف مبنى 5 — شرق مبنى 5',serves:['B5','B4'],lat:20.182467,lng:41.637102},
+ 'P-B':{id:'P-B',short:'B4',en:'B4 parking — in front of Building 4',ar:'مواقف مبنى 4 — أمام مبنى 4',serves:['B4'],lat:20.179901,lng:41.636585},
+ 'P-C':{id:'P-C',short:'B3',en:'B3 parking — in front of Building 3',ar:'مواقف مبنى 3 — أمام مبنى 3',serves:['B3'],lat:20.178613,lng:41.636345},
+ 'P-D':{id:'P-D',short:'B2',en:'B2 parking — in front of Building 2',ar:'مواقف مبنى 2 — أمام مبنى 2',serves:['B2'],lat:20.177776,lng:41.635657}};
+/* ---- campus plan (drawn from the team's Google Maps screenshot, 1256×1381 px) ----
+   One bay size everywhere. Team request (5 Dec): fill the two open triangles beside Lot B (east, by Building 4, and south) with bays up to the road. */
+const PLAN={BW:27,PX:30,BD:52,RS:56,AISLE:36,M:10,ROAD:[[120,1381],[600,1292],[905,1080],[1105,800],[1232,600],[1270,430]]};
+function roadSide(x,y){let best=1e9,side=0;const R=PLAN.ROAD;for(let i=0;i<R.length-1;i++){const[a,b]=[R[i],R[i+1]],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy))),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);if(d<best){best=d;side=Math.sign(dx*(y-a[1])-dy*(x-a[0]))}}return{d:best,side}}
+const CAMPUS_SIDE=roadSide(500,700).side;
+const roadOK=(x,y)=>{const r=roadSide(x,y);return r.side===CAMPUS_SIDE&&r.d>=52};
+function fillRegion(bx0,by0,bx1,by1,ok){const{BW,PX,BD,RS,AISLE}=PLAN,out=[];for(let k=0;;k++){const y=by0+k*RS+Math.floor(k/2)*AISLE;if(y+BD>by1)break;let c=0;
+ for(let x=bx0;x+BW<=bx1;x+=PX){if([[x,y],[x+BW,y],[x,y+BD],[x+BW,y+BD]].every(([u,v])=>ok(u,v)))out.push({g:{x0:x,y0:y,x1:x+BW,y1:y+BD},row:k+1,bay:++c})}}return out.filter(r=>r.bay)}
+const EXT_E=fillRegion(856,670,1230,1120,(x,y)=>roadOK(x,y)&&!(x>950&&y<512));
+const EXT_S=fillRegion(524,972,920,1320,roadOK).filter(r=>!EXT_E.some(e=>r.g.x0<e.g.x1&&e.g.x0<r.g.x1&&r.g.y0<e.g.y1&&e.g.y0<r.g.y1)); // drop the south bay that duplicated an east bay
+const EXTRA=[...EXT_E.map(r=>({...r,id:`B4-E${r.row}-${String(r.bay).padStart(2,'0')}`,lat:20.18002,lng:41.63685})),...EXT_S.map(r=>({...r,id:`B4-S${r.row}-${String(r.bay).padStart(2,'0')}`,lat:20.17962,lng:41.63618}))];
+const SPOTS=SPOTS_RAW.map(([id,lot,b,row,bay,acc,lat,lng])=>({id,lot,b,row,bay,acc:!!acc,lat,lng,ext:false})).concat(EXTRA.map(e=>({id:e.id,lot:'P-B',b:'B4',row:e.row,bay:e.bay,acc:false,lat:e.lat,lng:e.lng,ext:true,g:e.g})));
+const SPOT=Object.fromEntries(SPOTS.map(s=>[s.id,s]));
+const MIN=60000,GRACE=15*MIN,MAXMIN=180,EXT=30,MAXEXT=2,REMIND=10*MIN;
+const gmaps=(lat,lng)=>`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+function distM(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+/* Saudi plate letters: stored in Latin, shown in Arabic in the Arabic UI */
+const PL={A:'أ',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',Z:'م',N:'ن',H:'هـ',U:'و',V:'ى'};
+const PL_R=Object.fromEntries(Object.entries(PL).map(([k,v])=>[v,k]));PL_R['ه']='H';PL_R['ا']='A';PL_R['ي']='V';
+function normPlate(s){s=String(s||'').toUpperCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/هـ/g,'H');let d='',l='';for(const ch of s){if(/[0-9]/.test(ch))d+=ch;else if(/[A-Z]/.test(ch))l+=ch;else if(PL_R[ch])l+=PL_R[ch]}return d&&l?d+' '+l:(d||l)}
+
+/* ================= STORE: one shared state, synced across tabs (NFR-2) ================= */
+const KEY='bu-parking-proto-v5';
+let S=null,memOnly=false;
+const now=()=>Date.now();
+function readStore(){let r;try{r=localStorage.getItem(KEY)}catch(e){memOnly=true;return null}if(!r)return null;try{const o=JSON.parse(r);return o&&o.users?o:null}catch(e){return null}}
+function writeStore(){S.rev=(S.rev||0)+1;S.savedAt=now();if(memOnly)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){memOnly=true}}
+/* every change re-reads the latest state first, so two tabs can never book the same spot (NFR-3) */
+function tx(fn){for(let i=0;i<4;i++){const fresh=readStore();if(fresh)S=fresh;const base=S.rev||0,out=fn(S)||{};if(out.ok===false||out.changed===false)return out;
+ const cur=memOnly?null:readStore();if(cur&&(cur.rev||0)!==base)continue; /* another tab saved meanwhile: redo on its data */
+ writeStore();return out}return fail('err_busy')}
+const fail=k=>({ok:false,err:k});
+/* D-09: cross-tab mutual exclusion (Web Locks API) so two tabs cannot save at the same instant; falls back to the optimistic check */
+function locked(fn){try{if(navigator.locks&&navigator.locks.request)return navigator.locks.request('bu-parking-tx',()=>fn())}catch(e){}return Promise.resolve(fn())}
+
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const FIRST=[['Omar','عمر'],['Khalid','خالد'],['Saad','سعد'],['Majed','ماجد'],['Turki','تركي'],['Nasser','ناصر'],['Bandar','بندر'],['Yousef','يوسف'],['Hassan','حسن'],['Ali','علي'],['Abdulrahman','عبدالرحمن'],['Fahad','فهد'],['Saleh','صالح'],['Ibrahim','إبراهيم'],['Mohammed','محمد'],['Rayan','ريان'],['Ziyad','زياد'],['Sultan','سلطان'],['Hamad','حمد'],['Mansour','منصور']];
+const FAM=[['Al-Ghamdi','الغامدي'],['Al-Zahrani','الزهراني'],['Al-Harthi','الحارثي'],['Al-Malki','المالكي'],['Al-Shehri','الشهري'],['Al-Qarni','القرني'],['Al-Otaibi','العتيبي'],['Al-Amri','العمري'],['Al-Asmari','الأسمري'],['Al-Dosari','الدوسري']];
+
+function seed(){
+ const R=rng(20261205),T0=Math.floor(now()/MIN)*MIN,pick=a=>a[Math.floor(R()*a.length)],letters=Object.keys(PL);
+ const plate=()=>`${1000+Math.floor(R()*9000)} ${pick(letters)}${pick(letters)}${pick(letters)}`;
+ const users=[
+  {id:'445100001',en:'Ahmed Al-Ghamdi',ar:'أحمد الغامدي',role:'student',eligible:false,plate:'4821 ABD',status:'active'},
+  {id:'445100002',en:'Faisal Al-Zahrani',ar:'فيصل الزهراني',role:'student',eligible:true,plate:'3157 KSR',status:'active'},
+  {id:'900001',en:'Saeed Al-Malki',ar:'سعيد المالكي',role:'officer',eligible:false,plate:'',status:'active'},
+  {id:'100001',en:'Khalid Al-Harthi',ar:'خالد الحارثي',role:'admin',eligible:false,plate:'',status:'active'}];
+ for(let i=3;i<=75;i++){const f=FIRST[(i*7)%FIRST.length],m=FAM[(i*3+Math.floor(i/10))%FAM.length];
+  users.push({id:'4451000'+String(i).padStart(2,'0'),en:f[0]+' '+m[0],ar:f[1]+' '+m[1],role:'student',eligible:i===10||i===20||i===33,plate:plate(),status:'active'})}
+ users.push({id:'900002',en:'Nasser Al-Qarni',ar:'ناصر القرني',role:'officer',eligible:false,plate:'',status:'active'});
+ const res=[];let n=1;const add=o=>{res.push(Object.assign({id:'R'+(n++),ext:0,rem:0,flag:0,made:o.start-20*MIN},o))};
+ const used=new Set();const take=id=>{used.add(id);return id};
+ /* scripted cases so the timers can be seen without a clock control */
+ add({u:'445100003',spot:take('B4-R1-05'),start:T0-13*MIN,end:T0+77*MIN,st:'reserved'});                       // becomes a no-show ~2 min after load
+ add({u:'445100004',spot:take('B3-R2-04'),start:T0-136*MIN,end:T0-16*MIN,st:'checked_in',cin:T0-130*MIN});      // already past check-out grace → overstay
+ add({u:'445100005',spot:take('B2-R1-06'),start:T0-87*MIN,end:T0+3*MIN,st:'checked_in',cin:T0-84*MIN,rem:1});  // frees in 3 min (yellow)
+ add({u:'445100007',spot:take('B4-R1-03'),start:T0-40*MIN,end:T0+80*MIN,st:'checked_in',cin:T0-36*MIN});
+ add({u:'445100010',spot:take('B2-R1-01'),start:T0-50*MIN,end:T0+70*MIN,st:'checked_in',cin:T0-45*MIN});      // eligible student in an accessible bay
+ const ovr={[take('B5-R1-02')]:{st:'occupied',at:T0-25*MIN,by:'900001'}};                                     // accessible bay, car without reservation
+ const pool=SPOTS.filter(s=>!s.acc&&!used.has(s.id));
+ for(let i=8;i<=75;i++){if([10,20,33].includes(i))continue;
+  const sp=pool.splice(Math.floor(R()*pool.length),1)[0];if(!sp)break;take(sp.id);const u='4451000'+String(i).padStart(2,'0'),x=R();
+  if(x<.72){const y=R(),end=T0+(y<.18?6+Math.floor(R()*54):y<.24?1+Math.floor(R()*4):61+Math.floor(R()*110))*MIN;
+   let start=Math.min(end-(60+30*Math.floor(R()*5))*MIN,T0-5*MIN);start=Math.max(start,end-MAXMIN*MIN);
+   add({u,spot:sp.id,start,end,st:'checked_in',cin:start+Math.floor(R()*10)*MIN,rem:end-T0<=10*MIN?1:0})}
+  else if(x<.84){const start=T0-Math.floor(R()*6)*MIN;add({u,spot:sp.id,start,end:start+(60+30*Math.floor(R()*4))*MIN,st:'reserved'})}
+  else{const start=T0+(20+10*Math.floor(R()*10))*MIN;add({u,spot:sp.id,start,end:start+(60+30*Math.floor(R()*4))*MIN,st:'reserved'})}}
+ /* yesterday: history for the two student accounts + one past violation */
+ const Y=T0-24*60*MIN;
+ add({u:'445100001',spot:'B4-R2-06',start:Y-5*60*MIN,end:Y-3*60*MIN,st:'completed',cin:Y-5*60*MIN+6*MIN,out:Y-3*60*MIN-4*MIN,outBy:'445100001'});
+ add({u:'445100001',spot:'B3-R1-08',start:Y-26*60*MIN,end:Y-25*60*MIN,st:'cancelled',closed:Y-26*60*MIN-30*MIN});
+ add({u:'445100001',spot:'B5-R2-04',start:Y-50*60*MIN,end:Y-48*60*MIN,st:'no_show',closed:Y-50*60*MIN+GRACE});
+ add({u:'445100002',spot:'B2-R1-02',start:Y-4*60*MIN,end:Y-2*60*MIN,st:'completed',cin:Y-4*60*MIN+3*MIN,out:Y-2*60*MIN-10*MIN,outBy:'445100002'});
+ add({u:'445100012',spot:'B3-R3-02',start:Y-6*60*MIN,end:Y-4*60*MIN,st:'completed',cin:Y-6*60*MIN,out:Y-3*60*MIN,outBy:'900001',flag:Y-4*60*MIN+GRACE});
+ const viol=[{id:'V1',spot:'B3-R3-02',plate:users.find(u=>u.id==='445100012').plate,u:'445100012',types:['overstay'],by:'900001',at:Y-3*60*MIN-5*MIN,res:'R'+(n-1)}];
+ return {v:1,rev:0,seededAt:T0,users,res,viol,ovr,notes:[],nseq:1,rseq:n,vseq:2};
+}
+function ensureState(){S=readStore();if(!S||S.v!==1){S=seed();writeStore()}}
+function resetState(){S=seed();writeStore()}
+
+/* ================= QUERIES ================= */
+const user=id=>S.users.find(u=>u.id===id);
+const isActive=r=>r.st==='reserved'||r.st==='checked_in';
+const activeOf=uid=>S.res.find(r=>r.u===uid&&isActive(r));
+const userByPlate=p=>{const n=normPlate(p);return n?S.users.find(u=>u.plate&&normPlate(u.plate)===n):null};
+/* the reservation holding the spot right now */
+function holder(spotId,t=now()){return S.res.find(r=>r.spot===spotId&&isActive(r)&&r.start<=t)}
+function upcoming(spotId,t=now()){return S.res.filter(r=>r.spot===spotId&&r.st==='reserved'&&r.start>t).sort((a,b)=>a.start-b.start)[0]}
+/* status + colour code from the system scenario: green free · yellow 1–5 min · orange 5 min–1 h · red > 1 h */
+function spotInfo(id,t=now()){
+ const h=holder(id,t);
+ if(h){const m=Math.ceil((h.end-t)/MIN);
+  if(m<=0)return{key:'busy',label:'st_over',over:true,res:h,state:'occupied'};
+  return{key:m<=5?'soon':m<=60?'later':'busy',label:m<=5?'st_soon':m<=60?'st_later':'st_busy',m,freeAt:h.end,res:h,state:h.st==='checked_in'?'occupied':'reserved'}}
+ if(S.ovr[id])return{key:'busy',label:'st_occ',occ:true,state:'occupied'};
+ const up=upcoming(id,t);
+ return{key:'free',label:up?'st_upcoming':'st_free',up,state:'free'};
+}
+/* time-overlap check used by Reserve and Extend (no double booking) */
+function isFree(spotId,a,b,except,t=now()){
+ if(S.ovr[spotId]&&a<t+GRACE)return false;
+ return !S.res.some(r=>r.id!==except&&r.spot===spotId&&isActive(r)&&r.start<b&&a<(r.st==='checked_in'&&t>r.end?Infinity:r.end));
+}
+function lotStats(lotId,t=now()){const sp=SPOTS.filter(s=>s.lot===lotId);let f=0,rs=0,o=0;for(const s of sp){const i=spotInfo(s.id,t);i.state==='free'?f++:i.state==='reserved'?rs++:o++}return{n:sp.length,free:f,reserved:rs,occupied:o,acc:sp.filter(s=>s.acc).length}}
+
+function notify(to,k,p){S.notes.push({id:'N'+(S.nseq++),to,k,p:p||{},at:now(),readBy:[]})}
+
+/* ================= USE CASES / BPMN ================= */
+/* Reserve a New Spot (BPMN Fig.6) + Reserve Accessible Spot (Fig.7: Account Eligible? → call Reserve) */
+function reserve(uid,spotId,start,mins){return tx(()=>{
+ const u=user(uid),sp=SPOT[spotId],t=now();
+ if(!u||!sp)return fail('err_taken');
+ if(u.status!=='active')return fail('errSuspended');
+ if(!(mins>0))return fail('err_dur');
+ if(mins>MAXMIN)return fail('err_max');
+ if(start<t-MIN)return fail('err_past');
+ if(activeOf(uid))return fail('err_hasActive');
+ if(sp.acc&&!u.eligible)return fail('err_notEligible');
+ const s=Math.max(start,Math.floor(t/1000)*1000),e=s+mins*MIN;
+ if(!isFree(spotId,s,e))return fail('err_taken');
+ const r={id:'R'+(S.rseq++),u:uid,spot:spotId,start:s,end:e,st:'reserved',ext:0,rem:0,flag:0,made:t};
+ S.res.push(r);notify(uid,'n_confirm',{s:spotId,a:s,b:e});
+ return{ok:true,r};
+})}
+/* Building option: system auto-assigns the nearest free spot */
+function findNearest(uid,bId,start,mins,wantAcc){
+ const u=user(uid),b=BUILDINGS[bId],e=start+mins*MIN,acc=!!(wantAcc&&u.eligible);
+ const c=SPOTS.filter(s=>s.acc===acc&&isFree(s.id,start,e)).map(s=>({s,d:distM(b,s)})).sort((x,y)=>x.d-y.d);
+ return c[0]||null;
+}
+/* Check In (BPMN Fig.9): event-based gateway — check-in message vs 15-min grace timer */
+function checkIn(uid){return tx(()=>{const r=activeOf(uid),t=now();
+ if(!r||r.st!=='reserved'||t<r.start||t>=r.start+GRACE)return fail('x');
+ r.st='checked_in';r.cin=t;return{ok:true,r}})}
+/* Check Out (BPMN Fig.10): student, or officer manually → Spot Already Free? */
+function checkOut(uid){return tx(()=>{const r=activeOf(uid);if(!r||r.st!=='checked_in')return fail('x');
+ r.st='completed';r.out=now();r.outBy=uid;return{ok:true,r}})}
+function officerCheckOut(oid,spotId){return tx(()=>{const h=holder(spotId);
+ if(h&&h.st==='checked_in'){h.st='completed';h.out=now();h.outBy=oid;notify(h.u,'n_out',{s:spotId});return{ok:true,done:'res'}}
+ if(S.ovr[spotId]){delete S.ovr[spotId];return{ok:true,done:'ovr'}}
+ return fail('alreadyFree')})}
+/* Update Spot Status Manually (US3) */
+function setSpotStatus(oid,spotId,v){return tx(()=>{
+ if(v==='occupied'){S.ovr[spotId]={st:'occupied',at:now(),by:oid};return{ok:true}}
+ const h=holder(spotId);if(h&&h.st==='checked_in'){h.st='completed';h.out=now();h.outBy=oid;notify(h.u,'n_out',{s:spotId})}
+ delete S.ovr[spotId];return{ok:true}})}
+/* Extend (BPMN Fig.11): Spot Available? → extend or rejection */
+function extend(uid){return tx(()=>{const r=activeOf(uid),t=now();if(!r)return fail('x');
+ if(t>=r.end)return fail('ext_late');
+ if(r.ext>=MAXEXT)return fail('ext_max');
+ if(!isFree(r.spot,r.end,r.end+EXT*MIN,r.id))return fail('ext_taken');
+ r.end+=EXT*MIN;r.ext++;r.rem=0;notify(uid,'n_ext',{s:r.spot,t:r.end});return{ok:true,r}})}
+/* Cancel (BPMN Fig.12): request → cancel → release spot */
+function cancelRes(uid){return tx(()=>{const r=activeOf(uid);if(!r||r.st!=='reserved')return fail('x');
+ r.st='cancelled';r.closed=now();notify(uid,'n_cancel',{s:r.spot});return{ok:true,r}})}
+/* Issue a Violation (BPMN Fig.8): Verify Reservation → Violated? → inclusive gateway (1+ types) → message to student */
+function verify(spotId,plateIn,t=now()){
+ const sp=SPOT[spotId],plate=normPlate(plateIn),owner=userByPlate(plate),h=holder(spotId,t),sug=[];
+ if(h&&h.st==='checked_in'&&owner&&h.u===owner.id&&t>h.end+GRACE)sug.push('overstay');
+ if(h&&(!owner||h.u!==owner.id))sug.push('reserved');
+ if(sp.acc&&(!owner||!owner.eligible))sug.push('accessible');
+ return{plate,owner,h,sug};
+}
+function issueViolation(oid,spotId,plateIn,types){return tx(()=>{
+ if(!types.length)return fail('violPickOne');
+ const v=verify(spotId,plateIn);
+ const o={id:'V'+(S.vseq++),spot:spotId,plate:v.plate,u:v.owner?v.owner.id:null,types:[...types],by:oid,at:now(),res:v.h?v.h.id:null};
+ S.viol.push(o);if(o.u)notify(o.u,'n_viol',{s:spotId,v:o.types});return{ok:true,o}})}
+/* Manage User Accounts (admin) */
+function saveUser(adminId,data,isNew){return tx(()=>{
+ if(!data.id||!data.en)return fail('idReq');
+ if(isNew){if(user(data.id))return fail('idTaken');S.users.push(Object.assign({status:'active'},data));return{ok:true}}
+ const u=user(data.id);Object.assign(u,data);if(u.role!=='student')u.eligible=false;return{ok:true}})}
+function setUserStatus(adminId,id,st){return tx(()=>{if(id===adminId)return fail('cantSelf');user(id).status=st;return{ok:true}})}
+function deleteUser(adminId,id){return tx(()=>{if(id===adminId)return fail('cantSelf');for(const r of S.res)if(r.u===id&&isActive(r)){r.st='cancelled';r.closed=now()}S.users=S.users.filter(u=>u.id!==id);return{ok:true}})}
+
+/* ================= TIMERS (BPMN timer events) — run every 5 s in any open tab ================= */
+function tick(){const t=now();let ch=false;
+ const fresh=readStore();if(fresh)S=fresh;
+ for(const r of S.res){
+  if(r.st==='reserved'&&t>=r.start+GRACE){r.st='no_show';r.closed=r.start+GRACE;notify(r.u,'n_noshow',{s:r.spot});ch=true;continue}
+  if(isActive(r)&&!r.rem&&t>=r.end-REMIND&&t<r.end){r.rem=1;notify(r.u,'n_remind',{s:r.spot,t:r.end});ch=true}
+  if(r.st==='checked_in'&&!r.flag&&t>=r.end+GRACE){r.flag=t;notify(r.u,'n_overU',{s:r.spot});notify('officers','n_overO',{s:r.spot,n:r.u,m:Math.round((t-r.end)/MIN)});ch=true}
+ }
+ const keepR=t-14*24*60*MIN,keepN=t-3*24*60*MIN,nR=S.res.length,nN=S.notes.length;
+ S.res=S.res.filter(r=>isActive(r)||(r.end||0)>=keepR);S.notes=S.notes.filter(n=>n.at>=keepN).slice(-400);
+ if(S.res.length!==nR||S.notes.length!==nN)ch=true;
+ if(ch)writeStore();return ch;
+}
+{
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+let lang=ls.get('bu-lang')==='ar'?'ar':'en',theme=ls.get('bu-theme')||'';
+const t=(k,p)=>{let s=I18N[lang][k]??I18N.en[k]??k;if(p)s=s.replace(/\{(\w+)\}/g,(_,x)=>p[x]??'');return s};
+const nm=o=>o?(lang==='ar'?(o.ar||o.en):o.en):'';
+const two=n=>String(n).padStart(2,'0');
+const hm=ms=>{const d=new Date(ms);return two(d.getHours())+':'+two(d.getMinutes())};
+const dt=ms=>{const d=new Date(ms);return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} · ${hm(ms)}`};
+const cdn=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+two(m):m)+':'+two(x)};
+const plateTxt=p=>{if(!p)return'—';if(lang!=='ar')return p;const[d,l]=p.split(' ');return d+' '+[...(l||'')].map(c=>PL[c]||c).join(' ')};
+const roleKey=u=>u.role==='student'?(u.eligible?'role_disabled':'role_student'):'role_'+u.role;
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const durLbl=m=>{const h=Math.floor(m/60),r=m%60;return[h?t('hours',{n:h}):'',r?t('mins',{n:r}):''].filter(Boolean).join(' ')};
+const todayAt=v=>{const[h,m]=(v||'').split(':').map(Number);const d=new Date();d.setHours(h||0,m||0,0,0);return d.getTime()};
+const nextSlot=()=>{const d=new Date(now()+30*MIN);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);return two(d.getHours())+':'+two(d.getMinutes())};
+const COL={free:'#1E9E57',soon:'#E5B400',later:'#EA7A1A',busy:'#D2373A'};
+const STCHIP={reserved:'info',checked_in:'ok',completed:'',cancelled:'warn',no_show:'bad'};
+const dirLink=(s,cls='btn ghost block')=>`<a class="${cls}" href="${gmaps(s.lat,s.lng)}" target="_blank" rel="noopener">${ic('nav')}${t('directions')}</a>`;
+
+/* ================= SESSION ================= */
+ensureState();tick();
+let me=ss.get('bu-me'),view=ss.get('bu-view');
+const NAV={student:[['map','map','nav_map'],['res','ticket','nav_res'],['hist','clock','nav_hist']],
+ officer:[['map','map','nav_map'],['alerts','shield','nav_alerts'],['viol','file','nav_viol']],
+ admin:[['users','users','nav_users'],['spots','grid','nav_spots'],['map','map','nav_map']]};
+const ACTORS=[['445100001','role_student','pick_student','car'],['445100002','role_disabled','pick_disabled','acc'],['900001','role_officer','pick_officer','shield'],['100001','role_admin','pick_admin','users']];
+const myRole=()=>user(me)?.role;
+let seen=new Set();
+
+/* ================= LANGUAGE ================= */
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.title=t('appName');if(typeof applyTheme==='function')applyTheme();
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ document.querySelectorAll('[data-tl]').forEach(e=>{e.setAttribute('aria-label',t(e.dataset.tl));e.title=t(e.dataset.tl)});
+}
+function isDarkNow(){const th=document.documentElement.dataset.theme;return th==='dark'||(!th&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function applyTheme(){if(theme)document.documentElement.dataset.theme=theme;document.querySelectorAll('.themebtn').forEach(b=>{const d=isDarkNow();b.innerHTML=ic(d?'sun':'moon');b.setAttribute('aria-label',t(d?'dayMode':'nightMode'));b.title=t(d?'dayMode':'nightMode')})}
+function toggleTheme(){theme=isDarkNow()?'light':'dark';ls.set('bu-theme',theme);applyTheme();if(view==='map'&&me)render3D()}
+function toggleLang(){lang=lang==='ar'?'en':'ar';ls.set('bu-lang',lang);applyLang();if(me){renderShell();if(view==='map'){buildLotChips();buildLegend();renderPanel();if(map)relabel();else render3D()}}else{renderPicker()}}
+
+/* ================= LOGIN ================= */
+function showLogin(){$('#app').hidden=true;$('#login').hidden=false;applyLang();$('#loginErr').hidden=true}
+function renderPicker(q=''){
+ const list=ACTORS.filter(a=>a[0].includes(q.replace(/\D/g,'')));
+ $('#plist').innerHTML=list.map(([id,r,s,i])=>{const u=user(id);return u?`<li role="option"><button type="button" data-pick="${id}"><span class="av">${ic(i)}</span><span><span class="t">${t(r)}</span><br><span class="s"><span class="num">${id}</span> · ${esc(nm(u))} — ${t(s)}</span></span></button></li>`:''}).join('');
+}
+function openPicker(open){const l=$('#plist');if(open)renderPicker($('#uid').value);l.hidden=!open||!l.children.length;$('#uid').setAttribute('aria-expanded',String(!l.hidden))}
+function login(e){e.preventDefault();const id=$('#uid').value.trim(),err=$('#loginErr');S=readStore()||S;const u=user(id);
+ const show=k=>{err.hidden=false;err.textContent=t(k)};
+ if(!u)return show('errUnknown');if(!$('#pwd').value)return show('errPwd');if(u.status!=='active')return show('errSuspended');
+ me=u.id;ss.set('bu-me',me);view=NAV[u.role][0][0];ss.set('bu-view',view);startApp()}
+function logout(){v3.lot=null;pA=null;sel=null;pmode='idle';if(sceneRO){sceneRO.disconnect();sceneRO=null}me=null;ss.set('bu-me',null);ss.set('bu-view',null);closeNotifs();if(map){map.remove();map=null}$('#main').innerHTML='';showLogin()}
+
+/* ================= SHELL ================= */
+function startApp(){$('#login').hidden=true;$('#app').hidden=false;
+ seen=new Set(S.notes.map(n=>n.id));
+ $('#main').innerHTML=`<div class="mapview" id="mapHost" hidden></div><div id="pageHost"></div>`;
+ applyLang();renderShell();setView(view)}
+function renderShell(){const u=user(me);if(!u)return;
+ $('#whoName').textContent=nm(u);$('#whoRole').textContent=t(roleKey(u));
+ const alerts=u.role==='officer'?alertCount():0;
+ $('#nav').innerHTML=NAV[u.role].map(([v,i,k])=>`<button class="nav-b" data-act="nav" data-v="${v}" ${v===view?'aria-current="page"':''}><span style="position:relative;display:inline-grid">${ic(i)}${v==='alerts'&&alerts?`<span class="badge" style="top:-8px;inset-inline-end:-10px">${alerts}</span>`:''}</span><span>${t(k)}</span></button>`).join('');
+ const un=myNotes().filter(n=>!n.readBy.includes(me)).length,b=$('#bellBadge');b.hidden=!un;b.textContent=un>9?'9+':un;
+ $('#liveTxt').textContent=t('live')+' · '+t('updated',{t:hm(now())+':'+two(new Date().getSeconds())});
+}
+function setView(v){const u=user(me);if(!NAV[u.role].some(x=>x[0]===v))v=NAV[u.role][0][0];view=v;ss.set('bu-view',v);
+ renderShell();const mh=$('#mapHost'),ph=$('#pageHost');
+ if(v==='map'){ph.hidden=true;ph.innerHTML='';mh.hidden=false;if(use3D()){if(!$('#scene3d'))build3D();else{render3D();renderPanel()}}else if(!map)buildMap();else{setTimeout(()=>map.invalidateSize(),0);restyle();renderPanel()}}
+ else{mh.hidden=true;ph.hidden=false;renderPage()}
+ $('#main').scrollTop=0}
+
+/* ================= MAP (View Available Parking Spots) ================= */
+let map=null,markers={},sel=null,pmode='idle',RF={start:'now',time:'',dur:60},pErr='',pRes=null,lotPins={},tilesOn=null;
+function hull(pts){pts=[...pts].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(const p of pts.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ return lo.slice(0,-1).concat(up.slice(0,-1))}
+function lotPoly(lotId,padM=4.5){const ps=SPOTS.filter(s=>s.lot===lotId).map(s=>[s.lng,s.lat]),h=hull(ps),c=h.reduce((a,p)=>[a[0]+p[0]/h.length,a[1]+p[1]/h.length],[0,0]);
+ const kx=111320*Math.cos(c[1]*Math.PI/180),ky=110574;
+ return h.map(([x,y])=>{const dx=(x-c[0])*kx,dy=(y-c[1])*ky,d=Math.hypot(dx,dy)||1;return[y+dy/d*padM/ky,x+dx/d*padM/kx]})}
+function buildMap(){
+ const mh=$('#mapHost');
+ mh.innerHTML=`<div class="mapwrap"><div id="map" role="application" aria-label="${esc(t('nav_map'))}"></div><div class="maptools"><div class="lots" id="lotChips"></div><div class="tilenote" id="tileNote" hidden></div></div><div class="legend" id="legend"></div></div>
+ <aside class="panel closed" id="panel" aria-live="polite"><div class="sheet-handle"></div><div class="pidle" id="pidle"></div><div class="pbody" id="pbody"></div></aside>`;
+ buildLotChips();buildLegend();
+ if(typeof L==='undefined'){$('#map').innerHTML=`<div class="empty" style="color:#fff">Map library could not load.</div>`;return}
+ map=L.map('map',{zoomSnap:.5,maxZoom:21,minZoom:15,attributionControl:true,zoomControl:false});L.control.zoom({position:lang==='ar'?'bottomleft':'bottomright'}).addTo(map);
+ const tl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(map);
+ let ok=0,bad=0;tl.on('tileload',()=>{ok++;if(tilesOn!==true)setTiles(true)});tl.on('tileerror',()=>{bad++;if(!ok&&bad>=2)setTiles(false)});
+ setTimeout(()=>{if(!ok)setTiles(false)},5000);
+ for(const id in LOTS){L.polygon(lotPoly(id),{color:'#ffffff',weight:1.5,opacity:.75,dashArray:'4 4',fillColor:'#1d262b',fillOpacity:.28,interactive:false}).addTo(map);
+  const ps=SPOTS.filter(s=>s.lot===id),c=[ps.reduce((a,s)=>a+s.lat,0)/ps.length,ps.reduce((a,s)=>a+s.lng,0)/ps.length];
+  lotPins[id]=L.marker(c,{icon:L.divIcon({className:'',html:'',iconSize:[0,0]}),keyboard:false}).addTo(map).on('click',()=>zoomLot(id))}
+ for(const b of Object.values(BUILDINGS))L.marker([b.lat,b.lng],{icon:L.divIcon({className:'',html:`<span class="bld-pin">${b.id} · ${esc(nm(b))}</span>`,iconSize:[0,0]}),keyboard:false,title:nm(b.col)}).addTo(map).on('click',()=>{if(myRole()==='student'){F.b=b.id;F.result=null;F.done=null;setView('find')}}).bld=b.id;
+ for(const s of SPOTS)markers[s.id]=L.circleMarker([s.lat,s.lng],styleFor(s)).addTo(map).on('click',()=>selectSpot(s.id));
+ map.fitBounds(L.latLngBounds(SPOTS.map(s=>[s.lat,s.lng]).concat(Object.values(BUILDINGS).map(b=>[b.lat,b.lng]))),{paddingTopLeft:[40,140],paddingBottomRight:[40,70]});
+ map.on('zoomend',restyle);
+ restyle();renderPanel();
+}
+function relabel(){if(!map)return;map.eachLayer(l=>{if(l.bld){const b=BUILDINGS[l.bld];l.setIcon(L.divIcon({className:'',html:`<span class="bld-pin">${b.id} · ${esc(nm(b))}</span>`,iconSize:[0,0]}))}})}
+function setTiles(on){tilesOn=on;const m=$('#map'),n=$('#tileNote');if(!m)return;m.classList.toggle('no-tiles',!on);if(n){n.hidden=on;n.textContent=t('tilesOff');if(!on&&innerWidth<821)setTimeout(()=>{n.hidden=true},8000)}}
+function styleFor(s){const i=spotInfo(s.id),z=map?map.getZoom():17,r=z>=20?10:z>=19.5?8:z>=19?7:z>=18?5:3.5,isSel=s.id===sel;
+ return{radius:isSel?r+3:r,fillColor:COL[i.key],fillOpacity:1,color:isSel?'#ffffff':s.acc?'#6E9BFF':'rgba(0,0,0,.6)',weight:isSel?4:s.acc?(z>=18?3.5:2.5):1,dashArray:i.over?'3 3':null}}
+function restyle(){if(use3D()){render3D();buildLotChips();return}if(!map)return;for(const s of SPOTS){const m=markers[s.id],st=styleFor(s);m.setStyle(st);m.setRadius(st.radius)}
+ const zz=map.getZoom();for(const id in lotPins){const st=lotStats(id);lotPins[id].setOpacity(zz>=18.5?0:1);lotPins[id].setZIndexOffset(zz>=18.5?-1000:1000);lotPins[id].setIcon(L.divIcon({className:'',iconSize:[0,0],html:`<span class="lot-pin${id==='P-A'?' up':''}"><i class="dot d-free"></i>${t('lotOf',{b:LOTS[id].short})} · <span class="num">${t('freeOf',{f:st.free,n:st.n})}</span></span>`}))}
+ buildLotChips()}
+function buildLotChips(){const el=$('#lotChips');if(!el)return;
+ el.innerHTML=Object.values(LOTS).map(l=>{const st=lotStats(l.id);return`<button class="lotchip" data-act="lot" data-v="${l.id}"><span><b>${t('lotOf',{b:l.short})}</b><br><span class="small num">${t('freeOf',{f:st.free,n:st.n})}</span></span><span class="meter" aria-hidden="true"><i style="width:${Math.round(st.free/st.n*100)}%"></i></span></button>`}).join('')}
+function buildLegend(){const el=$('#legend');if(el)el.innerHTML=[['free','d-free'],['soon','d-soon'],['later','d-later'],['busy','d-busy'],['acc','d-acc']].map(([k,c])=>`<span><i class="dot ${c}"></i>${t('legend_'+k)}</span>`).join('')}
+function zoomLot(id){if(use3D()){v3.lot=id;render3D();return}if(!map)return;map.fitBounds(L.latLngBounds(SPOTS.filter(s=>s.lot===id).map(s=>[s.lat,s.lng])),{padding:[60,60],maxZoom:20})}
+function selectSpot(id,fly){sel=id;pmode='detail';pErr='';pA=null;if(use3D()){if(fly)v3.lot=SPOT[id].lot;render3D()}else if(map){restyle();if(fly)map.setView([SPOT[id].lat,SPOT[id].lng],20)}renderPanel()}
+function closePanel(){sel=null;pmode='idle';pA=null;restyle();renderPanel()}
+
+function spotHead(s){const l=LOTS[s.lot],b=BUILDINGS[s.b];return`<div class="row between"><div><div class="small">${t('spot')}</div><h2 class="num" style="font-size:26px">${s.id}</h2></div><button class="iconbtn x" data-act="closePanel" aria-label="${t('close')}">${ic('x')}</button></div>
+ <div class="row wrap">${s.acc?`<span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:''}<span class="chip">${esc(nm(l))}</span></div>
+ <dl class="kv"><dt>${t('building')}</dt><dd>${esc(nm(b))}</dd><dt>${t('type')}</dt><dd>${t(s.acc?'t_accessible':'t_standard')}</dd><dt>${t('rowBay')}</dt><dd class="num">${s.row} / ${s.bay}</dd></dl>`}
+function statusLine(s){const i=spotInfo(s.id);return`<div class="row" style="font-weight:600"><i class="dot d-${i.key}"></i><span>${t(i.label,{m:i.m,t:i.freeAt?hm(i.freeAt):i.up?hm(i.up.start):''})}</span></div>`}
+function renderPanel(){const p=$('#panel');if(!p)return;const u=user(me),s=sel&&SPOT[sel];
+ $('#pidle').innerHTML=`<div class="empty">${ic('p')}<h3 style="color:var(--ink)">${t('pickSpot')}</h3><p>${t('pickSpotLead')}</p></div>`;
+ const pb=$('#pbody');
+ if(pmode==='assign'&&pA){p.classList.remove('closed');const b=BUILDINGS[pA.b],n=pA.n;
+  let h=`<div class="row between"><div><div class="small">${t('nav_find')}</div><h2>${esc(t('assignT',{b:nm(b)}))}</h2></div><button class="iconbtn x" data-act="closePanel" aria-label="${t('close')}">${ic('x')}</button></div>`;
+  if(n){const sp=n.s;h+=`<p class="small" style="margin:0">${t('assignLead')}</p><div class="card" style="padding:14px;box-shadow:none"><div class="row between"><div><div class="small">${t('assigned')}</div><h2 class="num" style="font-size:28px">${sp.id}</h2></div>${sp.acc?`<span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:''}</div>
+   <dl class="kv" style="margin-top:8px"><dt>${t('lot')}</dt><dd>${esc(nm(LOTS[sp.lot]))}</dd><dt>${t('dist')}</dt><dd class="num">${t('distance',{m:Math.round(n.d)})}</dd></dl></div>`}
+  else h+=`<div class="msg bad" role="alert">${ic('alert')}<span>${t('err_noFree')}</span></div>`;
+  h+=`<div><div class="lbl" style="margin-bottom:6px">${t('startTime')}</div><div class="seg" role="group"><button data-act="rfStart" data-v="now" aria-pressed="${RF.start==='now'}">${t('now')}</button><button data-act="rfStart" data-v="later" aria-pressed="${RF.start==='later'}">${t('later')}</button></div>
+  ${RF.start==='later'?`<input type="time" class="input num" style="margin-top:8px" data-bind="RF.time" value="${esc(RF.time||nextSlot())}" aria-label="${t('startTime')}">`:''}</div>
+  <div class="field" style="margin:0"><label for="rfDur">${t('duration')}</label><select id="rfDur" class="input" data-bind="RF.dur">${[30,60,90,120,150,180].map(m=>`<option value="${m}" ${+RF.dur===m?'selected':''}>${durLbl(m)}</option>`).join('')}</select></div>
+  ${user(me).eligible?`<label class="row" style="min-height:44px"><input type="checkbox" data-bind="F.acc" ${F.acc?'checked':''} style="width:22px;height:22px">${ic('acc')}<span>${t('wantAcc')}</span></label>`:''}
+  ${pErr?`<div class="msg bad" role="alert">${ic('alert')}<span>${t(pErr)}</span></div>`:''}
+  ${n?`<button class="btn block" data-act="aConfirm">${ic('check')}${t('confirmRes')}</button>`:''}<p class="small" style="margin:0">${t('pickOther')}</p>`;
+  pb.innerHTML=h;return}
+ p.classList.toggle('closed',!s);if(!s){pb.innerHTML='';return}
+ let h=spotHead(s);
+ if(pmode==='detail'){h+=statusLine(s);const i=spotInfo(s.id);
+  if(u.role!=='student'&&i.res){const ru=user(i.res.u);h+=`<dl class="kv"><dt>${t('vr_holder')}</dt><dd>${esc(nm(ru))}</dd><dt>${t('plate')}</dt><dd class="num">${esc(plateTxt(ru?.plate))}</dd><dt>${t('from')}</dt><dd class="num">${hm(i.res.start)}</dd><dt>${t('to')}</dt><dd class="num">${hm(i.res.end)}</dd><dt>${t('status')}</dt><dd>${t('rs_'+i.res.st)}</dd></dl>`}
+  if(u.role==='student')h+=`<button class="btn block" data-act="resForm">${t('reserveThis')}</button>${dirLink(s)}`;
+  if(u.role==='officer'){const r=i.res,carIn=(r&&r.st==='checked_in')||i.occ;
+   if(r&&r.st==='reserved')h+=`<div class="msg info">${ic('clock')}<span>${t('off_wait',{n:nm(user(r.u)),t:hm(r.start+GRACE)})}</span></div>`;
+   else if(!carIn)h+=`<div class="msg ok">${ic('check')}<span>${t('off_free')}</span></div>`;
+   h+=`<div class="lbl">${t('updStatus')}</div>`;
+   if(carIn)h+=`<button class="btn block" data-act="offOut" data-s="${s.id}">${ic('out')}${t(i.occ?'markFree':'manualOut')}</button>`;
+   else if(!r)h+=`<button class="btn soft block" data-act="offSet" data-s="${s.id}" data-v="occupied">${ic('car')}${t('markOcc')}</button>`;
+   h+=`<button class="btn danger block" data-act="viol" data-s="${s.id}">${ic('alert')}${t('issueViol')}</button>${dirLink(s)}`}
+  if(u.role==='admin')h+=dirLink(s);
+ }else if(pmode==='form'){
+  const fi=spotInfo(s.id);h+=statusLine(s)+`<div><div class="lbl" style="margin-bottom:6px">${t('startTime')}</div><div class="seg" role="group" style="flex-wrap:wrap"><button data-act="rfStart" data-v="now" aria-pressed="${RF.start==='now'}">${t('now')}</button>${fi.freeAt?`<button data-act="rfStart" data-v="free" aria-pressed="${RF.start==='free'}">${t('whenFree',{t:hm(fi.freeAt)})}</button>`:''}<button data-act="rfStart" data-v="later" aria-pressed="${RF.start==='later'}">${t('later')}</button></div>
+  ${RF.start==='later'?`<input type="time" class="input num" style="margin-top:8px" data-bind="RF.time" value="${esc(RF.time||nextSlot())}" aria-label="${t('startTime')}">`:''}</div>
+  <div class="field" style="margin:0"><label for="rfDur">${t('duration')}</label><select id="rfDur" class="input" data-bind="RF.dur">${[30,60,90,120,150,180].map(m=>`<option value="${m}" ${+RF.dur===m?'selected':''}>${durLbl(m)}</option>`).join('')}</select></div>
+  <p class="small" style="margin:0">${t('maxRule')}</p>
+  ${pErr?`<div class="msg bad" role="alert">${ic('alert')}<span>${t(pErr)}</span></div>`:''}
+  <button class="btn block" data-act="rfConfirm">${t('confirmRes')}</button><button class="btn ghost block" data-act="rfBack">${t('back')}</button>`;
+ }else if(pmode==='result'&&pRes){h+=`<div class="msg ok">${ic('check')}<span><b>${t('resOk')}</b><br>${t('resOkMsg',{s:pRes.spot,a:hm(pRes.start),b:hm(pRes.end)})}</span></div>
+  <button class="btn block" data-act="nav" data-v="res">${ic('ticket')}${t('nav_res')}</button>${dirLink(s)}`}
+ pb.innerHTML=h;
+}
+function confirmKept(id){setTimeout(()=>{const f=readStore();if(f&&!f.res.some(x=>x.id===id&&isActive(x))){S=f;pmode='detail';pErr='';toast(t('err_lost'));refresh();renderPanel()}},400)}
+function rfStartMs(){if(RF.start==='free'&&sel){const f=spotInfo(sel).freeAt;if(f)return f}return RF.start==='later'?todayAt(RF.time||nextSlot()):now()}
+
+/* ================= 3D CAMPUS MAP (all roles) =================
+   Drawn on the plan of the team's Google Maps screenshot of Al-Aqiq campus (1256×1381 px, as photographed):
+   B5 large at the top with Lot A on its east side; B4, B3, B2 below with Lots B, C, D in front; highway on the diagonal.
+   Buildings are extruded with an oblique offset so the plan stays readable. "Nearest" is measured on this same plan. */
+const PW=1256,PH=1381,M_PER_PX=.55,OX=.32,OY=-.6;
+const BF={B5:{x0:525,y0:40,x1:990,y1:400,h:100},B4:{x0:510,y0:470,x1:980,y1:650,h:80},B3:{x0:275,y0:470,x1:490,y1:935,h:80},B2:{x0:18,y0:500,x1:232,y1:968,h:80}};
+const LF={'P-A':{x0:1032,y0:20,cols:5},'P-B':{x0:520,y0:690,cols:10},'P-C':{x0:252,y0:965,cols:8},'P-D':{x0:12,y0:982,cols:7}};
+/* every lot sized from its bays: same bay size and orientation everywhere */
+for(const id in LF){const L=LF[id],n=SPOTS.filter(s=>s.lot===id&&!s.ext).length,rows=Math.ceil(n/L.cols),{M,PX,RS,AISLE}=PLAN;L.rows=rows;L.x1=L.x0+2*M+L.cols*PX-3;L.y1=L.y0+2*M+rows*RS-4+Math.floor((rows-1)/2)*AISLE}
+const ROAD=[[120,1381],[600,1292],[905,1080],[1105,800],[1232,600],[1270,430]];
+const CARS=['#F2F2EF','#C7CCD1','#2A2F34','#7D8895','#8E3333','#2E4A70','#B9A78A'];
+let v3={lot:null},pA=null,sceneRO=null;
+const Q=(x,y,z=0)=>[x+OX*z,y+OY*z];
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const use3D=()=>true,isStu=()=>myRole()==='student';
+/* bay rectangles on the plan, from row/bay in parking_spots.csv (row 1 = nearest its building) */
+const BAYS=(()=>{const out={},{M,PX,RS,AISLE,BW,BD}=PLAN;for(const s of SPOTS.filter(q=>q.ext))out[s.id]=s.g;
+ for(const id in LF){const L=LF[id];SPOTS.filter(s=>s.lot===id&&!s.ext).sort((a,b)=>a.row-b.row||a.bay-b.bay).forEach((s,i)=>{const r=Math.floor(i/L.cols),c=i%L.cols,x=L.x0+M+c*PX,y=L.y0+M+r*RS+Math.floor(r/2)*AISLE;out[s.id]={x0:x,y0:y,x1:x+BW,y1:y+BD}})}
+ return out})();
+function prism(x0,y0,x1,y1,h,c){return`<polygon points="${pts([Q(x0,y0),Q(x0,y1),Q(x0,y1,h),Q(x0,y0,h)])}" fill="${c[2]}"/><polygon points="${pts([Q(x0,y1),Q(x1,y1),Q(x1,y1,h),Q(x0,y1,h)])}" fill="${c[1]}"/><polygon points="${pts([Q(x0,y0,h),Q(x1,y0,h),Q(x1,y1,h),Q(x0,y1,h)])}" fill="${c[0]}"/>`}
+function shade(hex,a){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return'#'+[n>>16,n>>8&255,n&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')}
+function isDark(){const th=document.documentElement.dataset.theme;return th==='dark'||(!th&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function bldSvg(id){const f=BF[id],b=BUILDINGS[id],dk=isDark(),c=dk?['#666C72','#4A4F55','#3B4045']:['#F3ECDF','#CFC2A9','#B2A58B'],win=dk?'#A9CFDF':'#58798A';const{x0,y0,x1,y1,h}=f;
+ let s=`<g class="bld" data-bld="${id}" tabindex="0" role="button" aria-label="${esc(nm(b))}"><polygon points="${pts([[x0-6,y0+8],[x1+4,y0+8],[x1+4,y1+10],[x0-6,y1+10]])}" fill="rgba(0,0,0,.14)"/>`+prism(x0,y0,x1,y1,h,c);
+ for(let z=14;z<h-8;z+=16){s+=`<polyline points="${pts([Q(x0+12,y1,z),Q(x1-12,y1,z)])}" stroke="${win}" stroke-width="6" stroke-dasharray="12 8" fill="none"/><polyline points="${pts([Q(x0,y0+12,z),Q(x0,y1-12,z)])}" stroke="${win}" stroke-opacity=".75" stroke-width="5" stroke-dasharray="10 9" fill="none"/>`}
+ s+=`<polyline points="${pts([Q(x0,y0,h),Q(x1,y0,h),Q(x1,y1,h)])}" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none"/>`;
+ const c1=Q((x0+x1)/2,(y0+y1)/2,h),big=Math.min(x1-x0,y1-y0)>300;
+ s+=`<text x="${c1[0]}" y="${c1[1]-4}" text-anchor="middle" class="b3id" style="font-size:${big?54:40}px">${id}</text><text x="${c1[0]}" y="${c1[1]+(big?30:24)}" text-anchor="middle" class="b3nm" style="font-size:${big?24:18}px">${esc(nm(b))}</text></g>`;return s}
+function lotSvg(id){const L=LF[id],close=v3.lot===id;let s=`<g class="lot3" data-lot="${id}"><rect x="${L.x0}" y="${L.y0}" width="${L.x1-L.x0}" height="${L.y1-L.y0}" rx="8" fill="#4B5359" stroke="#E9E4D8" stroke-width="4"/>${id==='P-B'?SPOTS.filter(q=>q.ext).map(q=>{const g=q.g;return`<rect x="${g.x0-5}" y="${g.y0-4}" width="${g.x1-g.x0+11}" height="${g.y1-g.y0+8}" fill="#4B5359"/>`}).join(''):''}</g>`,cars='';
+ for(const sp of SPOTS.filter(q=>q.lot===id)){const r=BAYS[sp.id],i=spotInfo(sp.id),isSel=sp.id===sel;
+  s+=`<rect class="bay" data-spot="${sp.id}" x="${r.x0}" y="${r.y0}" width="${r.x1-r.x0}" height="${r.y1-r.y0}" rx="2" fill="${COL[i.key]}" stroke="${isSel?'#fff':sp.acc?'#6E9BFF':'rgba(255,255,255,.9)'}" stroke-width="${isSel?5:sp.acc?4:1.5}"${i.over?' stroke-dasharray="5 3"':''}><title>${sp.id} — ${esc(t(i.label,{m:i.m,t:i.freeAt?hm(i.freeAt):i.up?hm(i.up.start):''}))}</title></rect>`;
+  if(isSel)s+=`<rect class="pulse" x="${r.x0}" y="${r.y0}" width="${r.x1-r.x0}" height="${r.y1-r.y0}" fill="none" stroke="#fff" stroke-width="5" pointer-events="none"/>`;
+  if(sp.acc&&close){const w=Math.min(r.x1-r.x0,r.y1-r.y0)*.7;s+=`<use href="#i-acc" x="${(r.x0+r.x1)/2-w/2}" y="${(r.y0+r.y1)/2-w/2}" width="${w}" height="${w}" fill="none" stroke="#fff" stroke-width="2.4" pointer-events="none"/>`}
+  if(i.state==='occupied'){const cc=CARS[SPOTS.indexOf(sp)%CARS.length],w=r.x1-r.x0,hh=r.y1-r.y0,ix=w*.18,iy=hh*.14;
+   cars+=`<g pointer-events="none">${prism(r.x0+ix,r.y0+iy,r.x1-ix,r.y1-iy,5,[cc,shade(cc,-.15),shade(cc,-.3)])}${(()=>{const cx0=r.x0+ix+(w-2*ix)*.15,cx1=r.x1-ix-(w-2*ix)*.15,cy0=r.y0+iy+(hh-2*iy)*.28,cy1=r.y1-iy-(hh-2*iy)*.3;const o=Q(0,0,5);return`<g transform="translate(${o[0].toFixed(1)},${o[1].toFixed(1)})">${prism(cx0,cy0,cx1,cy1,4,[shade(cc,.08),'#34414B','#28323B'])}</g>`})()}</g>`}}
+ return s+cars}
+function signSvg(id){const L=LF[id],st=lotStats(id),lab=`${t('lotOf',{b:LOTS[id].short})} · ${t('freeOf',{f:st.free,n:st.n})}`,fs=v3.lot?16:24,w=lab.length*fs*.56+fs*2.2,cx=(L.x0+L.x1)/2,y=L.y1+8;
+ return`<g class="lsign" data-lot="${id}" tabindex="0" role="button" aria-label="${esc(lab)}"><rect x="${cx-w/2}" y="${y}" width="${w}" height="${fs*1.8}" rx="${fs*.55}" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/><circle cx="${cx-w/2+fs*.95}" cy="${y+fs*.9}" r="${fs*.32}" fill="${COL.free}"/><text x="${cx+fs*.4}" y="${y+fs*1.25}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#11222B">${esc(lab)}</text></g>`}
+function render3D(){const host=$('#scene3d');if(!host)return;const dk=isDark();
+ let s=`<rect x="-40" y="-90" width="${PW+80}" height="${PH+150}" fill="${dk?'#26302F':'#E4DACA'}"/>`;
+ s+=`<polygon points="0,470 500,430 1010,420 1010,0 1256,0 1256,640 1000,700 870,1100 560,1330 0,1381" fill="${dk?'#2D3836':'#EBE3D4'}"/>`;
+ s+=`<polyline points="${ROAD.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${dk?'#4D555B':'#8E959B'}" stroke-width="70" stroke-linejoin="round"/><polyline points="${ROAD.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#F2E6B8" stroke-width="3" stroke-dasharray="22 18"/>`;
+ s+=`<polyline points="250,470 250,1381" stroke="${dk?'#3E4749':'#D3C8B4'}" stroke-width="22" fill="none"/><polyline points="500,425 1015,425 1015,640" stroke="${dk?'#3E4749':'#D3C8B4'}" stroke-width="20" fill="none"/>`;
+ const fb=v3.lot&&ORDER3[v3.lot],dim=x=>`<g opacity=".3" pointer-events="none">${x}</g>`;
+ for(const id of ['P-A','P-B','P-C','P-D'])s+=v3.lot&&id!==v3.lot?dim(lotSvg(id)):lotSvg(id);
+ for(const id of ['B5','B4','B3','B2'])s+=fb&&id!==fb?dim(bldSvg(id)):bldSvg(id);
+ for(const id of ['P-A','P-B','P-C','P-D'])if(!v3.lot||id===v3.lot)s+=signSvg(id);
+ let vb=[-12,-42,PW+28,1462];
+ if(v3.lot){const L=LF[v3.lot],b=BF[ORDER3[v3.lot]],bs=SPOTS.filter(q=>q.lot===v3.lot).map(q=>BAYS[q.id]),x0=Math.min(L.x0,b.x0,...bs.map(g=>g.x0))-30,x1=Math.max(L.x1,b.x1+OX*b.h,...bs.map(g=>g.x1))+30,y0=Math.min(L.y0,b.y0+OY*b.h)-30,y1=Math.max(L.y1,b.y1,...bs.map(g=>g.y1))+70;vb=[x0,y0,x1-x0,y1-y0]}
+ host.innerHTML=`<svg viewBox="${vb.map(n=>n.toFixed(0)).join(' ')}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(t('nav_map'))}">${s}</svg>`;
+ const bar=$('#v3bar');if(bar)bar.innerHTML=v3.lot?`<button class="lotchip" data-act="v3all">${ic('down')}<b>${t('backAll')}</b></button><span class="v3hint">${esc(nm(LOTS[v3.lot]))}</span>`:`<span class="v3hint">${ic('target')}${t(isStu()?'tapHint':'tapHintStaff')}</span>`;
+}
+const ORDER3={'P-A':'B5','P-B':'B4','P-C':'B3','P-D':'B2'};
+function build3D(){const mh=$('#mapHost');
+ mh.innerHTML=`<div class="mapwrap"><div id="scene3d"></div><div class="maptools"><div class="lots" id="lotChips"></div><div id="v3bar" class="row wrap"></div></div><div class="legend" id="legend"></div></div>
+ <aside class="panel closed" id="panel" aria-live="polite"><div class="sheet-handle"></div><div class="pidle" id="pidle"></div><div class="pbody" id="pbody"></div></aside>`;
+ buildLotChips();buildLegend();const sc=$('#scene3d');
+ const act=e=>{const s=e.target.closest('[data-spot]'),b=e.target.closest('[data-bld]'),l=e.target.closest('[data-lot]');
+  if(s)selectSpot(s.dataset.spot);else if(b){if(isStu())assignBuilding(b.dataset.bld);else{v3.lot=Object.keys(ORDER3).find(k=>ORDER3[k]===b.dataset.bld);render3D()}}else if(l){v3.lot=l.dataset.lot;render3D()}else return false;return true};
+ sc.addEventListener('click',act);
+ sc.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&act(e))e.preventDefault()});
+ render3D();renderPanel();
+}
+/* nearest free bay to the building, measured on the same plan the student sees */
+function planNearest(uid,b,start,mins,wantAcc){const u=user(uid),e=start+mins*MIN,acc=!!(wantAcc&&u.eligible),f=BF[b];
+ return SPOTS.filter(s=>s.acc===acc&&isFree(s.id,start,e)).map(s=>{const r=BAYS[s.id],cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,dx=Math.max(f.x0-cx,0,cx-f.x1),dy=Math.max(f.y0-cy,0,cy-f.y1);return{s,d:Math.hypot(dx,dy)*M_PER_PX}}).sort((a,b)=>a.d-b.d)[0]||null}
+/* BPMN Fig.6, "Building" branch: Choose building → System auto-assigns nearest free spot → Student confirms */
+function assignBuilding(b){pA={b,n:planNearest(me,b,rfStartMs(),+RF.dur,F.acc)};pErr='';pmode='assign';sel=pA.n?pA.n.s.id:null;
+ if(pA.n&&v3.lot&&v3.lot!==pA.n.s.lot)v3.lot=pA.n.s.lot;render3D();renderPanel()}
+
+/* ================= PAGES ================= */
+const F={b:'B4',start:'now',time:'',dur:60,acc:false,result:null,err:'',done:null};
+const SF={lot:'',state:''};let UQ='';
+function page(title,lead,body){return`<div class="page"><h1>${t(title)}</h1><p class="lead">${t(lead)}</p>${body}</div>`}
+const PAGES={
+ find(){const u=user(me);
+  const bc=Object.values(BUILDINGS).map(b=>`<button class="bcard" data-act="fb" data-v="${b.id}" aria-pressed="${F.b===b.id}"><span class="bid">${b.id}</span><span><b>${esc(nm(b))}</b><br><span class="small">${esc(nm(b.col))}</span></span></button>`).join('');
+  let res='';
+  if(F.err)res=`<div class="msg bad" role="alert">${ic('alert')}<span>${t(F.err)}</span></div>`;
+  if(F.done)res=`<div class="msg ok">${ic('check')}<span><b>${t('resOk')}</b><br>${t('resOkMsg',{s:F.done.spot,a:hm(F.done.start),b:hm(F.done.end)})}</span></div><div class="row wrap"><button class="btn" data-act="nav" data-v="res">${ic('ticket')}${t('nav_res')}</button>${dirLink(SPOT[F.done.spot],'btn ghost')}</div>`;
+  else if(F.result){const s=F.result.s;res=`<div class="card fres"><div class="small">${t('assigned')}</div><div class="row between wrap"><h2 class="num" style="font-size:30px">${s.id}</h2>${s.acc?`<span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:''}</div>
+   <dl class="kv"><dt>${t('lot')}</dt><dd>${esc(nm(LOTS[s.lot]))}</dd><dt>${t('building')}</dt><dd>${esc(nm(BUILDINGS[F.b]))}</dd><dt>${t('dist')}</dt><dd class="num">${t('distance',{m:Math.round(F.result.d)})}</dd><dt>${t('from')}</dt><dd class="num">${hm(F.result.a)}</dd><dt>${t('to')}</dt><dd class="num">${hm(F.result.b)}</dd></dl>
+   <div class="row wrap" style="margin-top:14px"><button class="btn" data-act="fConfirm">${ic('check')}${t('confirmRes')}</button><button class="btn ghost" data-act="showOnMap" data-s="${s.id}">${ic('map')}${t('nav_map')}</button></div></div>`}
+  return page('find_title','find_lead',`<style>.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:18px}
+  .bcard{display:flex;gap:12px;align-items:flex-start;text-align:start;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);min-height:84px}
+  .bcard[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft)}.bid{width:40px;height:40px;border-radius:10px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;flex:none}
+  .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:640px}.fres{max-width:640px;margin-top:6px}@media(max-width:600px){.fgrid{grid-template-columns:1fr}}</style>
+  <div class="lbl" style="margin-bottom:8px">${t('destBuilding')}</div><div class="bcards">${bc}</div>
+  <div class="fgrid"><div><div class="lbl" style="margin-bottom:6px">${t('startTime')}</div><div class="seg"><button data-act="fStart" data-v="now" aria-pressed="${F.start==='now'}">${t('now')}</button><button data-act="fStart" data-v="later" aria-pressed="${F.start==='later'}">${t('later')}</button></div>
+  ${F.start==='later'?`<input type="time" class="input num" style="margin-top:8px" data-bind="F.time" value="${esc(F.time||nextSlot())}" aria-label="${t('startTime')}">`:''}</div>
+  <div class="field" style="margin:0"><label for="fDur">${t('duration')}</label><select id="fDur" class="input" data-bind="F.dur">${[30,60,90,120,150,180].map(m=>`<option value="${m}" ${+F.dur===m?'selected':''}>${durLbl(m)}</option>`).join('')}</select></div></div>
+  ${u.eligible?`<label class="row" style="margin-top:14px;min-height:44px"><input type="checkbox" data-bind="F.acc" ${F.acc?'checked':''} style="width:22px;height:22px">${ic('acc')}<span>${t('wantAcc')}</span></label>`:''}
+  <p class="small" style="max-width:640px">${t('maxRule')}</p>
+  <div class="row wrap" style="margin:6px 0 18px"><button class="btn" data-act="fGo">${ic('target')}${t('findBtn')}</button><button class="linkbtn" data-act="nav" data-v="map">${t('anotherWay')}</button></div>${res}`)},
+ res(){const r=activeOf(me);
+  if(!r)return page('res_title','res_lead_x',`<div class="card empty">${ic('ticket')}<h3 style="color:var(--ink)">${t('res_none')}</h3><p>${t('res_noneLead')}</p><div class="row wrap" style="justify-content:center"><button class="btn" data-act="nav" data-v="map">${ic('map')}${t('goMap')}</button></div></div>`).replace(`<p class="lead">res_lead_x</p>`,'<p class="lead"></p>');
+  const s=SPOT[r.spot],tt=now(),ph=resPhase(r);
+  let msg='';
+  if(ph==='early')msg=`<div class="msg info">${ic('clock')}<span>${t('ciOpens',{t:hm(r.start)})}</span></div>`;
+  if(ph==='ciwin')msg=`<div class="msg warn">${ic('clock')}<span data-cd="${r.start+GRACE}" data-k="ciWindow">${t('ciWindow',{c:cdn(r.start+GRACE-tt)})}</span></div>`;
+  if(ph==='in')msg=`<div class="msg ok">${ic('clock')}<span data-cd="${r.end}" data-k="endsIn">${t('endsIn',{c:cdn(r.end-tt)})}</span></div>`;
+  if(ph==='grace')msg=`<div class="msg warn">${ic('alert')}<span data-cd="${r.end+GRACE}" data-k="endedGrace">${t('endedGrace',{c:cdn(r.end+GRACE-tt)})}</span></div>`;
+  if(ph==='over')msg=`<div class="msg bad">${ic('alert')}<span>${t('overstay')}</span></div>`;
+  return page('res_title','res_lead_x',`<div class="card" style="max-width:640px">
+   <div class="row between wrap"><div><div class="small">${t('spot')}</div><h2 class="num" style="font-size:34px">${s.id}</h2></div><span class="chip ${STCHIP[r.st]}">${t('rs_'+r.st)}</span></div>
+   <p style="margin:6px 0 12px">${esc(nm(LOTS[s.lot]))} · ${esc(nm(BUILDINGS[s.b]))}${s.acc?` · <span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:''}</p>
+   <dl class="kv"><dt>${t('from')}</dt><dd class="num">${hm(r.start)}</dd><dt>${t('to')}</dt><dd class="num">${hm(r.end)}</dd>${r.cin?`<dt>${t('checkedInAt')}</dt><dd class="num">${hm(r.cin)}</dd>`:''}<dt>${t('extLeft',{n:''}).replace(/[:：].*$/,'')}</dt><dd class="num">${MAXEXT-r.ext} / ${MAXEXT}</dd></dl>
+   ${msg}<div id="resErr"></div>
+   <div class="resacts">
+   ${r.st==='reserved'?`<button class="btn ok" data-act="ci" ${ph!=='ciwin'?'disabled':''}>${ic('check')}${t('checkIn')}</button>`:''}
+   ${r.st==='checked_in'?`<button class="btn" data-act="co">${ic('out')}${t('checkOut')}</button>`:''}
+   <button class="btn soft" data-act="ext" ${tt>=r.end?'disabled':''}>${ic('plus')}${t('extend')}</button>
+   ${r.st==='reserved'?`<button class="btn ghost" data-act="cxl">${ic('x')}${t('cancelRes')}</button>`:''}
+   ${dirLink(s,'btn ghost')}</div></div>
+   <style>.resacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}</style>`).replace(`<p class="lead">res_lead_x</p>`,'')},
+ hist(){const rs=S.res.filter(r=>r.u===me&&!isActive(r)).sort((a,b)=>b.start-a.start),vs=S.viol.filter(v=>v.u===me).sort((a,b)=>b.at-a.at);
+  const rows=rs.map(r=>`<tr><td data-l="${t('spot')}" class="num"><b>${r.spot}</b></td><td data-l="${t('lot')}">${esc(nm(LOTS[SPOT[r.spot].lot]))}</td><td data-l="${t('from')}" class="num">${dt(r.start)}</td><td data-l="${t('to')}" class="num">${hm(r.end)}</td><td data-l="${t('status')}"><span class="chip ${STCHIP[r.st]}">${t('rs_'+r.st)}</span></td></tr>`).join('');
+  return page('hist_title','hist_lead',`<div class="card">${rs.length?`<table class="tbl stack"><thead><tr><th>${t('spot')}</th><th>${t('lot')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('status')}</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty">${t('hist_none')}</div>`}</div>
+  <h2 style="margin:26px 0 12px">${t('viol_mine')}</h2><div class="card">${vs.length?violTable(vs,false):`<div class="empty">${t('viol_none')}</div>`}</div>`)},
+ alerts(){const tt=now(),ov=S.res.filter(r=>r.st==='checked_in'&&tt>=r.end+GRACE),oc=Object.keys(S.ovr);
+  const card=(kind,s,body,acts)=>`<div class="card acard"><div class="row between wrap"><span class="chip ${kind==='over'?'bad':'warn'}">${ic(kind==='over'?'clock':'car')}${t(kind==='over'?'al_over':'al_occ')}</span><b class="num">${s.id}</b></div><p style="margin:10px 0">${esc(nm(LOTS[s.lot]))}${s.acc?` · <span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:''}</p>${body}<div class="row wrap" style="margin-top:12px">${acts}</div></div>`;
+  const acts=id=>`<button class="btn sm ghost" data-act="offOut" data-s="${id}">${ic('out')}${t('manualOut')}</button><button class="btn sm danger" data-act="viol" data-s="${id}">${ic('alert')}${t('issueViol')}</button><button class="btn sm soft" data-act="showOnMap" data-s="${id}">${ic('map')}${t('nav_map')}</button>`;
+  const items=ov.map(r=>{const u=user(r.u);return card('over',SPOT[r.spot],`<dl class="kv"><dt>${t('vr_holder')}</dt><dd>${esc(nm(u))}</dd><dt>${t('plate')}</dt><dd class="num">${esc(plateTxt(u?.plate))}</dd><dt>${t('to')}</dt><dd class="num">${hm(r.end)} · ${t('overBy',{m:Math.floor((tt-r.end)/MIN)})}</dd></dl>`,acts(r.spot))})
+   .concat(oc.map(id=>card('occ',SPOT[id],`<dl class="kv"><dt>${t('status')}</dt><dd>${t('st_occ')}</dd><dt>${t('when')}</dt><dd class="num">${hm(S.ovr[id].at)}</dd></dl>`,acts(id))));
+  return page('alerts_title','alerts_lead',items.length?`<div class="agrid">${items.join('')}</div><style>.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}@media(max-width:400px){.agrid{grid-template-columns:1fr}}</style>`:`<div class="card empty">${ic('shield')}<p>${t('alerts_none')}</p></div>`)},
+ viol(){const vs=[...S.viol].sort((a,b)=>b.at-a.at);return page('viol_title','viol_lead',`<div class="card">${vs.length?violTable(vs,true):`<div class="empty">${t('viol_none')}</div>`}</div>`)},
+ users(){return page('users_title','users_lead',`<div class="row wrap between" style="margin-bottom:14px"><label class="row" style="flex:1;max-width:420px;position:relative"><span style="position:absolute;inset-inline-start:12px;color:var(--muted)">${ic('search')}</span><input class="input" style="padding-inline-start:42px" id="uq" value="${esc(UQ)}" placeholder="${esc(t('search'))}" aria-label="${esc(t('search'))}"></label><button class="btn" data-act="uAdd">${ic('plus')}${t('addUser')}</button></div><div class="card" id="utbl">${usersTable()}</div>`)},
+ spots(){const lc=Object.values(LOTS).map(l=>{const st=lotStats(l.id);return`<div class="card"><div class="row between"><h3>${t('lotOf',{b:l.short})}</h3><span class="chip ok">${t('freeOf',{f:st.free,n:st.n})}</span></div><p class="small" style="margin:4px 0 12px">${esc(nm(l))}</p>
+   <div class="bar" aria-hidden="true"><i style="width:${st.free/st.n*100}%;background:var(--free)"></i><i style="width:${st.reserved/st.n*100}%;background:var(--later)"></i><i style="width:${st.occupied/st.n*100}%;background:var(--busy)"></i></div>
+   <dl class="kv" style="margin-top:12px"><dt>${t('capacity')}</dt><dd class="num">${st.n}</dd><dt>${t('freeNow')}</dt><dd class="num">${st.free}</dd><dt>${t('reserved')}</dt><dd class="num">${st.reserved}</dd><dt>${t('occupied')}</dt><dd class="num">${st.occupied}</dd><dt>${t('accCount')}</dt><dd class="num">${st.acc}</dd><dt>${t('serves')}</dt><dd>${l.serves.map(b=>esc(nm(BUILDINGS[b]))).join(lang==='ar'?'، ':', ')}</dd></dl></div>`}).join('');
+  return page('spots_title','spots_lead',`<style>.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:22px}.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface2)}</style><div class="lgrid">${lc}</div>
+   <div class="row wrap" style="margin-bottom:12px"><select class="input" style="width:auto;min-width:200px" data-bind="SF.lot" aria-label="${t('lot')}"><option value="">${t('allLots')}</option>${Object.values(LOTS).map(l=>`<option value="${l.id}" ${SF.lot===l.id?'selected':''}>${t('lotOf',{b:l.short})}</option>`).join('')}</select>
+   <select class="input" style="width:auto;min-width:180px" data-bind="SF.state" aria-label="${t('status')}"><option value="">${t('allStates')}</option>${['free','reserved','occupied'].map(x=>`<option value="${x}" ${SF.state===x?'selected':''}>${t('s_'+x)}</option>`).join('')}</select></div>
+   <div class="card" id="stbl">${spotsTable()}</div>`)},
+};
+function resPhase(r,tt=now()){if(r.st==='reserved')return tt<r.start?'early':'ciwin';if(tt<r.end)return'in';if(tt<r.end+GRACE)return'grace';return'over'}
+function violTable(vs,full){return`<table class="tbl stack"><thead><tr><th>${t('when')}</th><th>${t('spot')}</th><th>${t('car')}</th>${full?`<th>${t('vr_owner')}</th>`:''}<th>${t('types')}</th>${full?`<th>${t('issuedBy')}</th>`:''}</tr></thead><tbody>${vs.map(v=>`<tr><td data-l="${t('when')}" class="num">${dt(v.at)}</td><td data-l="${t('spot')}" class="num"><b>${v.spot}</b></td><td data-l="${t('car')}" class="num">${esc(plateTxt(v.plate))}</td>${full?`<td data-l="${t('vr_owner')}">${v.u?esc(nm(user(v.u)))||v.u:t('vr_unknown')}</td>`:''}<td data-l="${t('types')}"><span class="row wrap" style="gap:4px">${v.types.map(x=>`<span class="chip bad">${t('vt_'+x)}</span>`).join('')}</span></td>${full?`<td data-l="${t('issuedBy')}">${esc(nm(user(v.by)))}</td>`:''}</tr>`).join('')}</tbody></table>`}
+function usersTable(){const q=UQ.trim().toLowerCase(),nq=normPlate(UQ).toLowerCase();
+ const us=S.users.filter(u=>!q||u.id.includes(q)||u.en.toLowerCase().includes(q)||(u.ar||'').includes(UQ.trim())||(nq&&normPlate(u.plate).toLowerCase().includes(nq)));
+ return`<table class="tbl stack"><thead><tr><th>${t('uniId')}</th><th>${t('name')}</th><th>${t('role')}</th><th>${t('eligible')}</th><th>${t('plate')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${us.map(u=>`<tr><td data-l="${t('uniId')}" class="num">${esc(u.id)}</td><td data-l="${t('name')}" style="white-space:nowrap"><b>${esc(nm(u))}</b></td><td data-l="${t('role')}">${t(roleKey(u))}</td><td data-l="${t('eligible')}">${u.role==='student'?(u.eligible?`<span class="chip info">${ic('acc')}${t('yes')}</span>`:t('no')):'—'}</td><td data-l="${t('plate')}" class="num">${esc(plateTxt(u.plate))}</td><td data-l="${t('status')}"><span class="chip ${u.status==='active'?'ok':'bad'}">${t(u.status)}</span></td>
+ <td><span class="row" style="gap:4px;justify-content:flex-end"><button class="btn sm ghost" data-act="uEdit" data-id="${esc(u.id)}" aria-label="${t('editUser')}">${ic('edit')}</button><button class="btn sm ghost" data-act="uStatus" data-id="${esc(u.id)}" data-v="${u.status==='active'?'suspended':'active'}">${t(u.status==='active'?'suspend':'activate')}</button><button class="btn sm ghost" data-act="uDel" data-id="${esc(u.id)}" aria-label="${t('del')}" style="color:var(--busy)">${ic('x')}</button></span></td></tr>`).join('')}</tbody></table>`}
+function spotsTable(){const list=SPOTS.filter(s=>(!SF.lot||s.lot===SF.lot)&&(!SF.state||spotInfo(s.id).state===SF.state));
+ return`<table class="tbl stack"><thead><tr><th>${t('spot')}</th><th>${t('lot')}</th><th>${t('building')}</th><th>${t('type')}</th><th>${t('rowBay')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${list.map(s=>{const i=spotInfo(s.id);return`<tr><td data-l="${t('spot')}" class="num"><b>${s.id}</b></td><td data-l="${t('lot')}">${t('lotOf',{b:LOTS[s.lot].short})}</td><td data-l="${t('building')}">${esc(nm(BUILDINGS[s.b]))}</td><td data-l="${t('type')}">${s.acc?`<span class="chip info">${ic('acc')}${t('t_accessible')}</span>`:t('t_standard')}</td><td data-l="${t('rowBay')}" class="num">${s.row} / ${s.bay}</td><td data-l="${t('status')}"><span class="row" style="gap:8px"><i class="dot d-${i.key}"></i>${t(i.label,{m:i.m,t:i.freeAt?hm(i.freeAt):i.up?hm(i.up.start):''})}</span></td><td><button class="btn sm soft" data-act="showOnMap" data-s="${s.id}" aria-label="${t('nav_map')}">${ic('map')}</button></td></tr>`}).join('')}</tbody></table>`}
+let pageSig='';
+function sigOf(){if(view==='res'){const r=activeOf(me);return r?r.id+r.st+resPhase(r)+r.end+r.ext:'none'}return''}
+function renderPage(){const ph=$('#pageHost');if(!ph||view==='map')return;
+ const ae=document.activeElement;if(ae&&ph.contains(ae)&&ae.matches('input,select')&&ae.id!=='uq'){return}
+ if(view==='users'&&ae&&ae.id==='uq'){$('#utbl').innerHTML=usersTable();return}
+ ph.innerHTML=(PAGES[view]||PAGES.map)();pageSig=sigOf()}
+
+/* ================= MODALS / TOASTS / NOTIFICATIONS ================= */
+function modal(html){$('#modalRoot').innerHTML=`<div class="scrim" data-act="scrim"><div class="dialog" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#modalRoot').querySelector('input:not([readonly]),select,button.btn');if(f)f.focus()}
+function closeModal(){$('#modalRoot').innerHTML=''}
+let confirmFn=null;
+function confirmBox(title,lead,ok,danger,fn){confirmFn=fn;modal(`<h2>${t(title)}</h2><p class="small" style="font-size:15px">${t(lead)}</p><div class="acts"><button class="btn ghost" data-act="mClose">${t('back')}</button><button class="btn ${danger?'danger':''}" data-act="mOk">${t(ok)}</button></div>`)}
+function toast(title,body){const el=document.createElement('div');el.className='toast';el.innerHTML=`${ic('bell')}<span><b>${esc(title)}</b>${body?esc(body):''}</span>`;const tb=$('#toasts');tb.appendChild(el);while(tb.children.length>3)tb.firstChild.remove();setTimeout(()=>el.remove(),5200)}
+function myNotes(){const u=user(me);if(!u)return[];return S.notes.filter(n=>n.to===me||(n.to==='officers'&&u.role==='officer')).sort((a,b)=>b.at-a.at)}
+function fmtP(p){return{s:p.s,a:p.a?hm(p.a):'',b:p.b?hm(p.b):'',t:p.t?hm(p.t):'',n:p.n?nm(user(p.n))||p.n:'',m:p.m,v:(p.v||[]).map(x=>t('vt_'+x)).join(lang==='ar'?'، ':', ')}}
+const NIC={n_confirm:['check','ok'],n_remind:['clock','warn'],n_noshow:['x','bad'],n_overU:['alert','bad'],n_overO:['alert','bad'],n_viol:['alert','bad'],n_cancel:['x',''],n_out:['out',''],n_ext:['plus','ok']};
+function ago(ms){const m=Math.floor((now()-ms)/MIN);return m<1?t('justNow'):m<60*24?t('minAgo',{n:m}):dt(ms)}
+function renderNotifs(){const ns=myNotes();$('#notifRoot').innerHTML=`<div class="notifs" role="dialog" aria-label="${t('notifications')}"><header><h3>${t('notifications')}</h3><span class="row"><button class="linkbtn" data-act="markRead">${t('markRead')}</button><button class="iconbtn" data-act="bell" aria-label="${t('close')}">${ic('x')}</button></span></header>
+ ${ns.length?ns.slice(0,40).map(n=>{const p=fmtP(n.p),c=NIC[n.k]||['bell',''];return`<div class="nitem ${n.readBy.includes(me)?'':'unread'}"><span class="ic ${c[1]}">${ic(c[0])}</span><span><b>${esc(t(n.k,p))}</b><br><span class="small" style="color:var(--ink)">${esc(t(n.k+'B',p))}</span><br><span class="small">${ago(n.at)}</span></span></div>`}).join(''):`<div class="empty">${t('noNotif')}</div>`}</div>`}
+function closeNotifs(){$('#notifRoot').innerHTML=''}
+function newNoteToasts(){for(const n of myNotes()){if(!seen.has(n.id)){seen.add(n.id);if(!n.readBy.includes(me)){const p=fmtP(n.p);toast(t(n.k,p),' '+t(n.k+'B',p))}}}}
+function alertCount(){const tt=now();return S.res.filter(r=>r.st==='checked_in'&&tt>=r.end+GRACE).length+Object.keys(S.ovr).length}
+
+/* violation dialog: Verify Reservation → Violated? → types (inclusive) → issue */
+let VD=null;
+function violDialog(spotId){const h=holder(spotId),hu=h&&user(h.u);VD={s:spotId,plate:'',v:null,exp:hu&&hu.plate?hu:null,other:!(hu&&hu.plate)};drawViol()}
+function drawViol(){const s=SPOT[VD.s],e=VD.exp;let h=`<h2>${t('verifyTitle')}</h2>`;
+ if(e)h+=`<div class="card" style="box-shadow:none;padding:14px;margin:12px 0"><div class="small">${t('v_expected')}</div><div class="row between wrap" style="margin-top:4px"><span><b>${esc(nm(e))}</b><br><span class="num" style="font-size:18px">${esc(plateTxt(e.plate))}</span></span>${VD.other||VD.v?'':`<span class="row wrap"><button class="btn" data-act="vThis">${ic('check')}${t('verifyThis')}</button><button class="btn ghost" data-act="vOther">${t('otherPlate')}</button></span>`}</div></div>`;
+ if(VD.other)h+=`<p class="small" style="font-size:15px">${t('verifyLead',{s:s.id})}</p><div class="field"><label for="vplate">${t('plate')}</label><div class="row"><input id="vplate" class="input num" list="plates" value="${esc(VD.plate)}" autocomplete="off"><button class="btn" data-act="vCheck">${t('verifyBtn')}</button></div>
+ <datalist id="plates">${S.users.filter(u=>u.plate).map(u=>`<option value="${esc(u.plate)}">`).join('')}</datalist></div>`;
+ if(VD.v){const v=VD.v,o=v.owner,hu=v.h&&user(v.h.u);
+  h+=`<dl class="kv"><dt>${t('vr_owner')}</dt><dd>${o?esc(nm(o))+(o.eligible?` · ${ic('acc')}`:''):t('vr_unknown')}</dd><dt>${t('vr_holder')}</dt><dd>${v.h?esc(nm(hu))+` <span class="num">(${hm(v.h.start)}–${hm(v.h.end)})</span>`:t('vr_noneRes')}</dd><dt>${t('type')}</dt><dd>${t(s.acc?'t_accessible':'t_standard')}</dd></dl>`;
+  if(v.sug.length){h+=`<div class="msg bad">${ic('alert')}<span>${t('vr_found')}</span></div><fieldset style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">${t('types')}</legend>${['overstay','reserved','accessible'].map(x=>`<label class="row" style="min-height:44px"><input type="checkbox" name="vt" value="${x}" ${v.sug.includes(x)?'checked':''} style="width:22px;height:22px"><span>${t('vt_'+x)}</span></label>`).join('')}</fieldset><div id="vErr"></div>
+   <div class="acts"><button class="btn ghost" data-act="mClose">${t('cancel')}</button><button class="btn danger" data-act="vIssue">${ic('alert')}${t('issueBtn')}</button></div>`}
+  else h+=`<div class="msg ok">${ic('check')}<span>${t('vr_valid')}</span></div><div class="acts"><button class="btn" data-act="mClose">${t('close')}</button></div>`}
+ else h+=`<div class="acts"><button class="btn ghost" data-act="mClose">${t('cancel')}</button></div>`;
+ if(VD.v&&e&&!VD.other)h=h.replace('<div class="acts">',`<div class="acts"><button class="btn ghost" data-act="vOther" style="margin-inline-end:auto">${t('otherPlate')}</button>`);
+ modal(h);const pi=$('#vplate');if(pi){pi.focus();pi.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.vCheck()}})}}
+
+/* admin user dialog */
+let UD=null;
+function userDialog(id){const u=id?user(id):{id:'',en:'',ar:'',role:'student',eligible:false,plate:'',status:'active'};UD={isNew:!id};
+ modal(`<h2>${t(id?'editUser':'addUser')}</h2><form id="uform" novalidate style="margin-top:14px">
+ <div class="field"><label for="f_id">${t('uniId')}</label><input id="f_id" class="input num" value="${esc(u.id)}" ${id?'readonly':''} inputmode="numeric"></div>
+ <div class="field"><label for="f_en">${t('name')}</label><input id="f_en" class="input" value="${esc(u.en)}"></div>
+ <div class="field"><label for="f_ar">${t('nameAr')}</label><input id="f_ar" class="input" dir="rtl" value="${esc(u.ar)}"></div>
+ <div class="field"><label for="f_role">${t('role')}</label><select id="f_role" class="input">${['student','officer','admin'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${t('role_'+r)}</option>`).join('')}</select></div>
+ <label class="row" style="min-height:44px;margin-bottom:12px"><input type="checkbox" id="f_el" ${u.eligible?'checked':''} style="width:22px;height:22px">${ic('acc')}<span>${t('eligible')}</span></label>
+ <div class="field"><label for="f_pl">${t('plate')}</label><input id="f_pl" class="input num" value="${esc(u.plate)}" placeholder="1234 ABD"></div>
+ <div id="uErr"></div><div class="acts"><button type="button" class="btn ghost" data-act="mClose">${t('cancel')}</button><button class="btn" type="submit">${t('save')}</button></div></form>`);
+ $('#uform').addEventListener('submit',e=>{e.preventDefault();const role=$('#f_role').value;
+  const r=saveUser(me,{id:$('#f_id').value.trim(),en:$('#f_en').value.trim(),ar:$('#f_ar').value.trim(),role,eligible:role==='student'&&$('#f_el').checked,plate:normPlate($('#f_pl').value)},UD.isNew);
+  if(!r.ok){$('#uErr').innerHTML=`<div class="msg bad">${t(r.err)}</div>`;return}closeModal();toast(t('userSaved'));refresh()})}
+
+/* ================= ACTIONS ================= */
+function showErr(el,k){const e=$(el);if(e)e.innerHTML=`<div class="msg bad" role="alert">${ic('alert')}<span>${t(k)}</span></div>`}
+const ACT={
+ nav:d=>{closeNotifs();if(d.v==='find'){F.done=null}setView(d.v)},
+ lot:d=>zoomLot(d.v),closePanel,
+ resForm:()=>{pmode='form';pErr='';RF.time=RF.time||nextSlot();RF.start=spotInfo(sel).freeAt?'free':'now';renderPanel()},
+ rfStart:d=>{RF.start=d.v;if(!RF.time)RF.time=nextSlot();if(pmode==='assign'&&pA)assignBuilding(pA.b);else renderPanel()},
+ aConfirm:async()=>{const r=await locked(()=>reserve(me,pA.n.s.id,rfStartMs(),+RF.dur));if(!r.ok){pErr=r.err;renderPanel();return}pRes=r.r;sel=r.r.spot;pA=null;pmode='result';refresh();renderPanel();confirmKept(r.r.id)},
+ v3all:()=>{v3.lot=null;render3D()},
+ rfBack:()=>{pmode='detail';pErr='';renderPanel()},
+ rfConfirm:async()=>{const r=await locked(()=>reserve(me,sel,rfStartMs(),+RF.dur));if(!r.ok){pErr=r.err;renderPanel();return}pRes=r.r;pmode='result';refresh();renderPanel();confirmKept(r.r.id)},
+ fb:d=>{F.b=d.v;F.result=null;F.err='';F.done=null;renderPage()},
+ fStart:d=>{F.start=d.v;if(!F.time)F.time=nextSlot();F.result=null;renderPage()},
+ fGo:()=>{const a=F.start==='now'?now():todayAt(F.time||nextSlot()),b=a+F.dur*MIN;F.done=null;F.err='';F.result=null;
+  if(a<now()-MIN)F.err='err_past';else if(activeOf(me))F.err='err_hasActive';else{const n=findNearest(me,F.b,a,+F.dur,F.acc);if(n)F.result={s:n.s,d:n.d,a,b};else F.err='err_noFree'}renderPage()},
+ fConfirm:()=>{const r=reserve(me,F.result.s.id,F.result.a,+F.dur);F.result=null;if(!r.ok)F.err=r.err;else F.done=r.r;refresh();renderPage()},
+ showOnMap:d=>{setView('map');setTimeout(()=>selectSpot(d.s,true),60)},
+ ci:async()=>{const r=await locked(()=>checkIn(me));if(r.ok)toast(t('checkedIn',{s:r.r.spot}));refresh()},
+ co:async()=>{const r=await locked(()=>checkOut(me));if(r.ok)toast(t('checkedOut',{s:r.r.spot}));refresh()},
+ ext:async()=>{const r=await locked(()=>extend(me));if(!r.ok){showErr('#resErr',r.err);return}refresh()},
+ cxl:()=>confirmBox('cancelQ','cancelQLead','cancelRes',true,()=>{cancelRes(me);refresh()}),
+ offOut:d=>{const r=officerCheckOut(me,d.s);toast(r.ok?t('manualOutOk',{s:d.s}):t(r.err));refresh()},
+ offSet:d=>{setSpotStatus(me,d.s,d.v);toast(t('statusOk',{s:d.s,v:t(d.v==='free'?'v_free':'v_occ')}));refresh()},
+ viol:d=>violDialog(d.s),
+ vThis:()=>{VD.plate=VD.exp.plate;VD.v=verify(VD.s,VD.plate);drawViol()},
+ vOther:()=>{VD.other=true;VD.v=null;VD.plate='';drawViol()},
+ vCheck:()=>{VD.plate=$('#vplate').value;if(!normPlate(VD.plate))return;VD.v=verify(VD.s,VD.plate);drawViol()},
+ vIssue:()=>{const types=[...document.querySelectorAll('input[name=vt]:checked')].map(i=>i.value);const r=issueViolation(me,VD.s,VD.plate,types);if(!r.ok){showErr('#vErr',r.err);return}closeModal();toast(t('violOk'));refresh()},
+ uAdd:()=>userDialog(null),uEdit:d=>userDialog(d.id),
+ uStatus:d=>{const r=setUserStatus(me,d.id,d.v);if(!r.ok)toast(t(r.err));refresh()},
+ uDel:d=>{if(d.id===me){toast(t('cantSelf'));return}confirmBox('delQ','delLead','del',true,()=>{deleteUser(me,d.id);toast(t('userDel'));refresh()})},
+ mClose:closeModal,mOk:()=>{closeModal();confirmFn&&confirmFn()},scrim:(d,el,e)=>{if(e.target===el)closeModal()},
+ bell:()=>{if($('#notifRoot').innerHTML)closeNotifs();else renderNotifs()},
+ markRead:()=>{tx(()=>{for(const n of myNotes())if(!n.readBy.includes(me))n.readBy.push(me)});renderNotifs();renderShell()},
+};
+document.addEventListener('click',e=>{
+ const pk=e.target.closest('[data-pick]');if(pk){$('#uid').value=pk.dataset.pick;openPicker(false);$('#pwd').focus();return}
+ if(!e.target.closest('.picker'))openPicker(false);
+ const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){if(b.tagName==='BUTTON')e.preventDefault();ACT[b.dataset.act](b.dataset,b,e)}
+ else if($('#notifRoot').innerHTML&&!e.target.closest('.notifs,#bellBtn'))closeNotifs()});
+document.addEventListener('change',e=>{const el=e.target,k=el.dataset.bind;if(!k)return;const[o,f]=k.split('.'),obj={F,RF,SF}[o];obj[f]=el.type==='checkbox'?el.checked:el.value;
+ if(o==='F'){F.result=null;F.done=null}if((o==='RF'||o==='F')&&pmode==='assign'&&pA)assignBuilding(pA.b);if(o==='SF'){$('#stbl').innerHTML=spotsTable()}});
+document.addEventListener('input',e=>{if(e.target.id==='uq'){UQ=e.target.value;$('#utbl').innerHTML=usersTable()}if(e.target.id==='uid')openPicker(!ACTORS.some(a=>a[0]===e.target.value.trim()))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeNotifs();openPicker(false)}
+ if(e.target.id==='uid'&&e.key==='ArrowDown'){openPicker(true);const f=$('#plist button');f&&f.focus();e.preventDefault()}});
+$('#loginForm').addEventListener('submit',login);
+$('#uid').addEventListener('focus',()=>openPicker(!$('#uid').value));
+$('#loginForm').addEventListener('keydown',e=>{if(e.key==='Enter')openPicker(false)});
+$('#ptog').addEventListener('click',e=>{e.stopPropagation();openPicker($('#plist').hidden)});
+document.querySelectorAll('.langbtn').forEach(b=>b.addEventListener('click',toggleLang));
+document.querySelectorAll('.themebtn').forEach(b=>b.addEventListener('click',toggleTheme));
+$('#logoutBtn').addEventListener('click',logout);
+$('#bellBtn').addEventListener('click',e=>{e.stopPropagation();ACT.bell()});
+$('#resetBtn').addEventListener('click',()=>confirmBox('resetData','sampleNote','resetData',true,()=>{resetState();toast(t('resetDone'))}));
+
+/* ================= LIVE LOOP ================= */
+function refresh(){if(!me)return;const u=user(me);if(!u||u.status!=='active'){logout();return}
+ renderShell();newNoteToasts();
+ if(view==='map'){restyle();if(pmode==='detail')renderPanel()}else renderPage();
+ if($('#notifRoot').innerHTML)renderNotifs()}
+window.addEventListener('storage',e=>{if(e.key===KEY){const f=readStore();if(f){S=f;refresh()}}});
+setInterval(()=>{tick();refresh()},5000);
+setInterval(()=>{if(!me)return;const tt=now();
+ document.querySelectorAll('[data-cd]').forEach(el=>el.textContent=t(el.dataset.k,{c:cdn(+el.dataset.cd-tt)}));
+ if(view==='res'&&sigOf()!==pageSig)renderPage()},1000);
+
+/* ================= START ================= */
+window.PT={selectSpot,setView};
+applyLang();applyTheme();
+if(me&&user(me)&&user(me).status==='active')startApp();else{me=null;showLogin()}
+}
+</script>
+</body></html>

@@ -1,0 +1,5 @@
+Week 4 tasks (posted 12 Sep 2026)
+- Write the initial system scenario of the project.
+- Identify the system functionality and the list of actors.
+- Build the initial use case model.
+- Craft an initial set of user scenarios.

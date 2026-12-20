@@ -1,0 +1,42 @@
+1. View Available Parking Spots
+I want to open the app and immediately see all the parking lots on campus, with the number of free spots in each lot in real time.
+
+2. Reserve a New Spot
+I want to pick an available spot I like from the list, tap “Reserve”, and have the system reserve it in my name for a set period.
+
+3. Cancel a Reservation
+My plans changed and I won’t use the spot I reserved. I want to tap “Cancel Reservation” so the spot becomes available to others.
+
+4. Check Out of a Spot (Student and Security)
+
+As a student: I’m done for the day and have left the spot. I want to tap “Check Out” so the system updates and shows the spot as free.
+As a security officer: I notice a car has left a spot, so I check it out manually if the student didn’t do it themselves.
+
+
+
+5. Update Spot Status Manually (Security)
+I’ve patrolled the lots and noticed a spot is empty but the system says it’s reserved (or the other way around). I want to update its status manually so the data is accurate.
+
+6. Redirect to External Maps (Google Maps)
+I found the free spot I want. I want to tap a “Directions” button that opens Google Maps and shows me the route straight to it.
+
+
+
+7. Reserve/Classify Accessible Spots (With Restrictions)
+
+As a student: I have a disability and a permit. I want to reserve an accessible spot, and the system checks that my account is classified accordingly before allowing the reservation.
+As a security officer: I want to classify a specific spot in the system as an accessible spot so it appears differently to students.
+
+8. Issue a Violation (Security Officer)
+I notice a car that has overstayed its reservation, is parked in an accessible spot without a permit, or is in a spot reserved for another student. I want to open the system and issue a violation against that car with the appropriate violation type.
+
+
+
+9. Check In to a Spot (Student and Security)
+
+As a student: I’ve arrived at the spot I reserved and parked my car. I want to tap “Check In” so the system knows I actually used the reservation and doesn’t cancel it or mark me as a no-show.
+As a security officer: I notice a car has arrived at a reserved spot but the owner didn’t check in. I check it in manually so the reservation isn’t cancelled by mistake.
+
+
+10. Manage Parking Spots (System Administrator)
+As a system administrator: I want to add new spots, edit the details of existing ones (building, type, capacity), or delete a spot that’s been discontinued or is under maintenance, so the spot data in the system always matches reality.

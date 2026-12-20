@@ -1,0 +1,14 @@
+v1 
+
+the functionality 
+1- دخول الطالب الي النضام 
+2- رواية المواقف الشاغره 
+3- التمديد الحجز 
+4- تسجيل الخروج من الموقف 
+5- تحديد المواقف على حسب المبنى
+the actors
+1- student 
+2- the operation
+
+v2 to v4 improved using AI v4 :
+"SWE Project - Parking Tracker\Week 4 - Scenario, Actors, Use Cases\Functionality_v4.jpeg"

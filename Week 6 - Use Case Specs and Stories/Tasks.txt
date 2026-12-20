@@ -1,0 +1,7 @@
+Week 6 tasks (posted 26 Sep 2026) - Milestone #1 closes this week
+- Do an extra iteration on the use case model (review include and extend relationships).
+- Identify 8-10 core use cases from the latest use case model.
+- Select 4 core use cases and write a use case specification for each (Chapter 4, Section 4.6).
+- Write a user story for each remaining core use case. Have been done already on the previous weeks
+
+Note: Week 7 had no new tasks (tutorial meeting - apply feedback enhancements here).

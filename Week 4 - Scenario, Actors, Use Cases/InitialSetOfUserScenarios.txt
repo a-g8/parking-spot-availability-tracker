@@ -1,0 +1,44 @@
+
+
+**1. Student login to the system**
+I want to open the app, enter my student ID and password, and have the system verify my credentials and take me to the home page.
+
+**2. View available parking spots**
+I want to open the app and immediately see all the parking lots on campus, along with the number of available spots in each lot in real time.
+
+**3. Reserve a new spot**
+I want to select an available spot I like from the list, tap "Reserve," and have the system book that spot for me for a set period of time.
+
+**4. Extend a reservation**
+I'm currently parked and my time is about to run out, so I want to tap "Extend" before it expires so I don't lose my spot or get flagged for a violation.
+
+**5. Cancel a reservation**
+My plans changed and I won't use the spot I reserved, so I want to tap "Cancel reservation" so it becomes available for someone else.
+
+**6. Check out of a spot (Student and Security)**
+- As a student: I finished my class and left the lot, so I want to tap "Check out" so the system updates and shows the spot as available.
+- As a security officer: I notice a car has left a spot, so I check it out manually in case the student didn't check out themselves.
+
+**7. Filter parking by building**
+I want to open the app, select the building where I have class, and have it show me the nearest available spot to that specific building.
+
+**8. Manually update spot status (Security)**
+I walked through the lots and noticed a spot is actually empty but the system shows it as occupied (or vice versa), so I want to manually correct the status to keep the data accurate.
+
+**9. External navigation button (Google Maps)**
+I found the available spot I want, so I want to tap the "Directions" button so it opens Google Maps and shows me the route straight to it.
+
+**10. Past reservation history**
+I want to look back at where I parked over the last few days or weeks, so I open "History" and see all my past reservations with date and time.
+
+**11. Reserve/classify accessible parking spots (with restrictions)**
+- As a student: I have a disability and a valid permit, so I want to reserve a spot designated for accessible parking, and the system checks that my account is classified before allowing the reservation.
+- As a security officer: I want to classify a specific spot in the system as an accessible parking spot so it displays differently to students.
+
+**12. Issue a violation (Security officer)**
+I notice a car that has overstayed its reservation, is parked in an accessible spot without a permit, or is parked in a spot reserved for another student — so I open the system and issue a violation against that car with the appropriate violation type.
+
+**13. Verify reservation status before issuing a violation (Security officer)**
+Before issuing a violation, I want to confirm the spot's actual reservation status in the system — whether the car has genuinely overstayed or is parked without a reservation — so I don't mistakenly fine someone who is actually reserved.
+
+Want me to combine this with the rest of the docs (Actors + Permissions + Use Case Diagram) into one organized Word file as an initial SRS?

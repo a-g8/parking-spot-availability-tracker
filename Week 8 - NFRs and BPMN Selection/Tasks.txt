@@ -1,0 +1,6 @@
+Week 8 tasks (posted 11 Oct 2026)
+- Build a list of non-functional requirements (NFRs) for the project domain, with a justification for each quality requirement.
+- Identify 3 use cases that can be modeled with BPMN (many steps, branches, several actors).
+
+** All of it have done and I've have just upload the last iteration on week 10 and 11 folder.
+Note: Week 9 (midterm) had no new tasks - only improve outcomes so far.
